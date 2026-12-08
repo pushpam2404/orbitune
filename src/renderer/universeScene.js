@@ -37,7 +37,7 @@ export function createUniverseScene(canvasContainer) {
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-  canvasContainer.appendChild(renderer.domElement);
+  canvasContainer.append(renderer.domElement);
 
   // A lost GPU context (driver reset, too many tabs) leaves a blank canvas. Say so, and
   // let the browser restore it: three.js re-uploads its buffers when it comes back.

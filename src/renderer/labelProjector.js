@@ -66,7 +66,7 @@ export class LabelProjector {
       if (this.onLabelClick) { this.onLabelClick(node); }
     });
 
-    this.container.appendChild(el);
+    this.container.append(el);
     this.labelPool.set(node.id, el);
     node.labelEl = el;
     return el;

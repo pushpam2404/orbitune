@@ -8,7 +8,6 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
   rules: {
-    'unicorn/prefer-dom-node-append': 'off',
     'unicorn/prefer-import-meta-properties': 'off',
     'unicorn/prefer-node-protocol': 'off',
     'unicorn/prefer-number-properties': 'off',
