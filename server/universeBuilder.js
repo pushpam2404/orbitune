@@ -60,7 +60,7 @@ async function optionalSource(diagnostics, label, fn) {
   }
 }
 
-export async function fetchLiveSpotifySignals(api) {
+async function fetchLiveSpotifySignals(api) {
   const diagnostics = { warnings: [] };
   const ranges = Object.keys(RANGE_WEIGHTS);
   let topArtistsByRange = [[], [], []];

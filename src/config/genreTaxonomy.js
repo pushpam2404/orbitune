@@ -13,7 +13,7 @@ function linearToSrgb(c) {
 /**
  * Converts OKLCH (L in 0..1, C >= 0, H in degrees) to a gamut-clamped #RRGGBB hex string.
  */
-export function oklchToHex(L, C, H) {
+function oklchToHex(L, C, H) {
   const rad = ((H % 360) * Math.PI) / 180;
   // Binary-search chroma reduction if outside sRGB gamut so hue and lightness stay true
   let lo = 0;

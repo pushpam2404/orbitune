@@ -13,19 +13,19 @@ import {
 } from './historyParser.js';
 import { clusterArtists } from '../../server/clustering.js';
 
-export const HISTORY_ARTIST_PLAY_SCORE = 18;
-export const HISTORY_TRACK_PLAY_SCORE = 22;
+const HISTORY_ARTIST_PLAY_SCORE = 18;
+const HISTORY_TRACK_PLAY_SCORE = 22;
 export const RANGE_WEIGHTS = { short_term: 1.0, medium_term: 1.2, long_term: 1.5 };
-export const RECENT_PLAY_SCORE = 250;
-export const SAVED_TRACK_SCORE = 120;
-export const MAX_GENRES_PER_ARTIST = 16;
+const RECENT_PLAY_SCORE = 250;
+const SAVED_TRACK_SCORE = 120;
+const MAX_GENRES_PER_ARTIST = 16;
 
 const LIKED_WINDOW = 5;
 const SESSION_WINDOW = 5;
 const KNOWN_META_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const KNOWN_EMPTY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-export function isFreshClientMeta(m) {
+function isFreshClientMeta(m) {
   return Boolean(
     m &&
     Array.isArray(m.g) &&
@@ -33,14 +33,14 @@ export function isFreshClientMeta(m) {
   );
 }
 
-export const cleanMetaList = (list, max) =>
+const cleanMetaList = (list, max) =>
   Array.isArray(list) ? list.filter(x => typeof x === 'string' && x.length < 60).slice(0, max) : [];
 
 /**
  * Artists you play alongside each other: songs liked close together (same few days),
  * plays in the same listening session, plus multi-year streaming history sessions.
  */
-export function listenedTogether(saved, recent, includedIds, historyPairs = [], artistIdByNorm = new Map()) {
+function listenedTogether(saved, recent, includedIds, historyPairs = [], artistIdByNorm = new Map()) {
   const together = new Map();
   const addPair = (x, y, w) => {
     if (!x || !y || x === y || !includedIds.has(x) || !includedIds.has(y)) {return;}

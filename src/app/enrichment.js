@@ -17,7 +17,7 @@ export function trackInteraction(app) {
     window.addEventListener(type, () => { app.lastInteraction = performance.now(); }, { passive: true }));
 }
 
-export function isIdle(app) {
+function isIdle(app) {
   return !app.state.selectedNode && !app.hud.lens.isReplaying() && document.visibilityState === 'visible' &&
     performance.now() - app.lastInteraction > AUTO_REFINE_IDLE_MS;
 }

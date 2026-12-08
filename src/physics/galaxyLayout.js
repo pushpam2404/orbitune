@@ -64,7 +64,7 @@ function seriate(suns, affinity) {
  * Resolves all planet-to-planet overlaps inside and across clusters.
  * Guarantees a minimum clearance of (rA + rB + moonOrbitAllowance + padding).
  */
-export function resolveArtistCollisions(artists, iterations = 18) {
+function resolveArtistCollisions(artists, iterations = 18) {
   const n = artists.length;
   if (n < 2) {return;}
 

@@ -73,7 +73,7 @@ export function initInteraction(app) {
 }
 
 /** Closest visible sun, artist, or song moon on screen within `radius` px. */
-export function pickNearest(app, x, y, radius, isTouch = false) {
+function pickNearest(app, x, y, radius, isTouch = false) {
   const { state: AppState, camera } = app;
   let bestFocused = null, bestFocusedD = radius;
   let bestAny = null, bestAnyD = radius;

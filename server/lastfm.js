@@ -34,7 +34,7 @@ export function isLastfmConfigured() {
   return Boolean(k && k.length >= 24 && /^[0-9a-fA-F]+$/.test(k));
 }
 
-export function getLastfmConfigWarning() {
+function getLastfmConfigWarning() {
   const k = (process.env.LASTFM_API_KEY || '').trim();
   if (k && !isLastfmConfigured()) {
     return `LASTFM_API_KEY in .env ("${k}") is not a valid 32-character hex key (it looks like a username or placeholder). Get a free API key at https://www.last.fm/api/account/create.`;

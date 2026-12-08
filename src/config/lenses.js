@@ -2,7 +2,7 @@
 // the years actually present in the listening history.
 import { nodeMatchesLens } from '../renderer/celestialFactory.js';
 
-export const MEMORY_LENSES = [
+const MEMORY_LENSES = [
   { id: 'past_fav', label: 'Past favorites', short: 'Past favs', desc: 'Past Favorites — songs & artists you played heavily in past eras but rarely recently.' },
   { id: 'dormant', label: 'Haven’t heard in a while', short: 'Dormant', desc: 'Dormant Gems — loved songs & artists you haven’t played in 4+ months.' },
   { id: 'current_rotation', label: 'Current rotation', short: 'Current', desc: 'Current Rotation — played in the last 60 days of your history, or in your current top charts.' },

@@ -6,11 +6,6 @@
 
 export const STORAGE_PREFIX = 'orbitune_';
 
-/** `versionedKey('artist_meta', 1)` -> `orbitune_artist_meta_v1`. */
-export function versionedKey(name, version) {
-  return `${STORAGE_PREFIX}${name}_v${version}`;
-}
-
 export function getRaw(key) {
   try {
     return localStorage.getItem(key);

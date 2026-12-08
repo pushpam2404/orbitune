@@ -5,7 +5,7 @@
  */
 import { animate, press, stagger } from 'motion';
 
-export const isReducedMotion = () => {
+const isReducedMotion = () => {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 };
 

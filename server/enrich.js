@@ -14,9 +14,9 @@ import { fetchLastfmTags, isLastfmConfigured, lastfmArtistMbid } from './lastfm.
 import { tagsContradictCountry, isPurePlaceTag, tagToCountry } from './places.js';
 
 // Bump when the Last.fm lookup method changes, so browsers re-check their cached artists.
-export const LASTFM_METHOD_VERSION = 4;
+const LASTFM_METHOD_VERSION = 4;
 // Same cap for fresh and remembered genres, so a cached load clusters identically.
-export const MAX_GENRES_PER_ARTIST = 16;
+const MAX_GENRES_PER_ARTIST = 16;
 // Client-cached metadata is trusted this long; "nothing found" is rechecked sooner.
 const KNOWN_META_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const KNOWN_EMPTY_TTL_MS = 7 * 24 * 60 * 60 * 1000;

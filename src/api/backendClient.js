@@ -17,14 +17,14 @@ const INITIAL_CLIENT_ENRICH_BATCH = 50;
 const INITIAL_CLIENT_ENRICH_CONCURRENCY = 3; // Top 150 artists enriched in parallel (~2.5 KB/req) before first render
 const MAX_POST_KNOWN_META = 8000;
 
-export function getCachedSpotifySignals(forceRefresh = false) {
+function getCachedSpotifySignals(forceRefresh = false) {
   if (forceRefresh) {return null;}
   const parsed = getJson(SPOTIFY_SIGNAL_CACHE_KEY);
   if (!parsed || Date.now() - parsed.timestamp > SPOTIFY_CACHE_TTL_MS) {return null;}
   return parsed.data;
 }
 
-export function setCachedSpotifySignals(data) {
+function setCachedSpotifySignals(data) {
   if (!data) {
     remove(SPOTIFY_SIGNAL_CACHE_KEY);
     return;
@@ -34,7 +34,7 @@ export function setCachedSpotifySignals(data) {
   }
 }
 
-export function clearCachedSpotifySignals() {
+function clearCachedSpotifySignals() {
   remove(SPOTIFY_SIGNAL_CACHE_KEY);
 }
 
@@ -92,7 +92,7 @@ export async function getAuthStatus() {
   }
 }
 
-export async function getHistoryStatus() {
+async function getHistoryStatus() {
   try {
     return await requestJson('/api/history/status');
   } catch {

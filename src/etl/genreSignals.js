@@ -45,7 +45,7 @@ export function countryNames() {
 
 let languageIndex = null;
 /** squashed language name → lower-case name, from Intl (ISO 639 two- and three-letter codes). */
-export function languageNames() {
+function languageNames() {
   if (languageIndex) {return languageIndex;}
   languageIndex = new Map();
   try {

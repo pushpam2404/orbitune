@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export const SolarPlasmaVertexShader = /* glsl */ `
+const SolarPlasmaVertexShader = /* glsl */ `
   uniform float uTime;
   uniform float uEnergy;
   
@@ -74,7 +74,7 @@ export const SolarPlasmaVertexShader = /* glsl */ `
   }
 `;
 
-export const SolarPlasmaFragmentShader = /* glsl */ `
+const SolarPlasmaFragmentShader = /* glsl */ `
   uniform vec3 uPrimaryColor;
   uniform vec3 uCoreColor;
   uniform float uOpacity;

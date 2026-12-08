@@ -62,7 +62,7 @@ export function extractFeaturedArtists(trackName, primaryArtist) {
 }
 
 /** Converts a UTC timestamp into "Early YYYY" (Jan-Apr), "Mid YYYY" (May-Aug), or "Late YYYY" (Sep-Dec). */
-export function eraLabelFromTs(ts) {
+function eraLabelFromTs(ts) {
   const d = new Date(ts);
   const year = d.getUTCFullYear();
   const month = d.getUTCMonth();
@@ -98,7 +98,7 @@ export function formatRelativeDays(days) {
  *  - 'current_rotation': actively played in the last 60 days
  *  - 'casual': lighter history footprint
  */
-export function computeTemporalProfile(entry, refTs, kind = 'track') {
+function computeTemporalProfile(entry, refTs, kind = 'track') {
   const fullPlays = entry.plays || 0;
   const totalOccurrences = entry.rawCount || fullPlays || 1;
   const plays = fullPlays > 0 ? fullPlays : 1;
