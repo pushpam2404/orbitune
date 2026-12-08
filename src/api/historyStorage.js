@@ -286,9 +286,8 @@ export function exportListeningHistoryCsv(dataset) {
   (dataset.artists || []).forEach(a => {
     Object.keys(a.history?.byYear || {}).forEach(y => allYears.add(y));
   });
-  const years = [...allYears].sort();
-  if (!years.length) { ['2020', '2021', '2022', '2023', '2024', '2025', '2026'].forEach(y => allYears.add(y)); }
-  const sortedYears = [...allYears].sort();
+  const sortedYears = (allYears.size ? [...allYears] : ['2020', '2021', '2022', '2023', '2024', '2025', '2026'])
+    .sort((a, b) => a.localeCompare(b));
 
   const esc = (v) => {
     const s = String(v ?? '');

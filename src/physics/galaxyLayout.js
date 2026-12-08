@@ -341,14 +341,15 @@ export class GalaxyLayoutEngine {
       }
     });
 
+    const sunPairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
     const sharedCount = new Map();
     bridges.forEach(a => {
-      const k = [a.primarySunId, a.secondarySunId].sort().join('|');
+      const k = sunPairKey(a.primarySunId, a.secondarySunId);
       sharedCount.set(k, (sharedCount.get(k) || 0) + 1);
     });
     const affinity = (s, t) => {
       if (s.affinity && t.id in s.affinity) { return s.affinity[t.id]; }
-      return sharedCount.get([s.id, t.id].sort().join('|')) || 0;
+      return sharedCount.get(sunPairKey(s.id, t.id)) || 0;
     };
 
     const order = seriate(suns, affinity);
@@ -365,7 +366,7 @@ export class GalaxyLayoutEngine {
     // Bridges sit in the channel between their two suns.
     const bridgeSlots = new Map();
     bridges.forEach(a => {
-      const k = [a.primarySunId, a.secondarySunId].sort().join('|');
+      const k = sunPairKey(a.primarySunId, a.secondarySunId);
       if (!bridgeSlots.has(k)) { bridgeSlots.set(k, []); }
       bridgeSlots.get(k).push(a);
     });
