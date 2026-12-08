@@ -1,7 +1,6 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-export const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 
 try {
   process.loadEnvFile(path.join(ROOT_DIR, '.env'));

@@ -3,9 +3,8 @@
 // Usage: node tests/tastes/generate.mjs   (needs LASTFM_API_KEY in .env)
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 process.loadEnvFile(path.join(here, '../../.env'));
 const KEY = process.env.LASTFM_API_KEY;
 const OUT = path.join(here, '.cache');

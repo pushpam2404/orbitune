@@ -2,8 +2,7 @@
 // artist came from (first chart wins). Writes .cache/truth.json.
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
-const here = path.dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 process.loadEnvFile(path.join(here, '../../.env'));
 const personas = JSON.parse(fs.readFileSync(path.join(here, 'personas.json')));
 delete personas._note;

@@ -3,9 +3,8 @@
 // Usage: node tests/tastes/run.mjs [listener ...]
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 process.loadEnvFile(path.join(here, '../../.env'));
 const { parseStreamingEvents } = await import('../../src/etl/historyParser.js');
 const { mergeSignalsAndRank, assembleUniverseFromSignals } = await import('../../src/etl/universeAssembler.js');
