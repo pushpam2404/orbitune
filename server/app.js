@@ -9,7 +9,6 @@ export function createApp() {
   app.set('trust proxy', 1);
   app.use('/api', apiRouter);
   // Bad JSON or an oversized body should read as a client error, not an HTML 500 page.
-  // eslint-disable-next-line no-unused-vars
   app.use('/api', (err, req, res, _next) => {
     const status = err.status >= 400 && err.status < 500 ? err.status : 500;
     if (status === 500) console.error('[api]', err);
