@@ -71,7 +71,7 @@ export async function enrichInBackground(app, unenrichedArtists) {
       const finished = waitingToFetchCount === 0;
       if (newlyResolvedForReloadCount > 0 && (finished || newlyResolvedForReloadCount >= AUTO_REFINE_EVERY) && isIdle(app)) {
         // The refined map starts its own lookup loop for whatever is still pending.
-        applyResolvedNow();
+        void applyResolvedNow();
         return;
       }
       hud.updateEnrichmentStatus({

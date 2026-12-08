@@ -345,7 +345,7 @@ export class Hud {
     });
     closeBtn.addEventListener('click', closeDialog);
     dialog.addEventListener('click', (e) => {
-      if (e.target === dialog) { closeDialog(); }
+      if (e.target === dialog) { void closeDialog(); }
     });
 
     mergedBtn?.addEventListener('click', () => {
@@ -389,11 +389,11 @@ export class Hud {
     };
 
     folderInput.addEventListener('change', (e) => {
-      handleFiles(e.target.files);
+      void handleFiles(e.target.files);
       folderInput.value = '';
     });
     filesInput.addEventListener('change', (e) => {
-      handleFiles(e.target.files);
+      void handleFiles(e.target.files);
       filesInput.value = '';
     });
 
@@ -429,9 +429,9 @@ export class Hud {
       // Entries must be taken synchronously; the DataTransfer is emptied after the first await.
       const entries = Array.from(dt?.items || []).map(item => item.webkitGetAsEntry?.()).filter(Boolean);
       if (entries.some(en => en.isDirectory)) {
-        handleFiles((await Promise.all(entries.map(readEntry))).flat());
+        void handleFiles((await Promise.all(entries.map(readEntry))).flat());
       } else if (dt?.files?.length) {
-        handleFiles(dt.files);
+        void handleFiles(dt.files);
       }
     });
 

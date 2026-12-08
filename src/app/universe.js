@@ -166,7 +166,7 @@ export async function loadLive(app, {
     if (morph && app.lastMoves.length) { hud.setNotice(describeMoves(app, app.lastMoves)); }
 
     if (diagnostics.pendingArtists?.length) {
-      enrichInBackground(app, diagnostics.pendingArtists);
+      void enrichInBackground(app, diagnostics.pendingArtists);
     } else {
       hud.updateEnrichmentStatus({ waitingCount: 0, readyOnReloadCount: 0 });
     }

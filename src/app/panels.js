@@ -153,7 +153,7 @@ function createHudCallbacks(app) {
     },
     onDisconnected: () => {
       if ((app.authStatus.localHistory?.available || AppState.historySummary) && !AppState.spotifyApiOnly) {
-        loadLive(app, { historySummary: AppState.historySummary });
+        void loadLive(app, { historySummary: AppState.historySummary });
       } else {
         loadDemo(app);
       }
