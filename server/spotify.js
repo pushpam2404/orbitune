@@ -1,4 +1,3 @@
-// server/spotify.js
 /**
  * Spotify Accounts + Web API client (Authorization Code flow with client secret).
  */

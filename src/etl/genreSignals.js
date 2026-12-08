@@ -1,4 +1,3 @@
-// src/etl/genreSignals.js
 /**
  * Which community tags are genres, decided from data rather than hand-made lists.
  * Runs in the browser and in Node.

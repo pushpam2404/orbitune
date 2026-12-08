@@ -1,4 +1,3 @@
-// src/physics/galaxyLayout.js
 /**
  * 3D layout where distance means similarity, clusters sit at a balanced distance from
  * one another, and artist planets NEVER overlap with other artist planets:

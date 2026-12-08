@@ -1,4 +1,3 @@
-// server/lastfm.js
 /**
  * Last.fm community tags (artist.getTopTags): the best genre coverage for independent
  * and regional artists that Wikidata/MusicBrainz don't describe. One request per

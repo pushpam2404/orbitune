@@ -1,4 +1,3 @@
-// src/api/backendClient.js
 /**
  * Thin client for the Orbitune backend (server/). Spotify tokens never reach the browser.
  * When browser-imported `historySummary` or cached Spotify signals are present, universe
@@ -6,6 +5,8 @@
  * never hit serverless request/response limits (HTTP 413 on Vercel) and reloads read
  * from the 6-hour local Spotify signal cache (0 repeat Spotify API calls).
  */
+
+import { getJson, setJson, remove } from './storage.js';
 
 export const SPOTIFY_LOGIN_URL = '/api/auth/login';
 
@@ -18,38 +19,23 @@ const MAX_POST_KNOWN_META = 8000;
 
 export function getCachedSpotifySignals(forceRefresh = false) {
   if (forceRefresh) return null;
-  try {
-    const raw = localStorage.getItem(SPOTIFY_SIGNAL_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (Date.now() - parsed.timestamp > SPOTIFY_CACHE_TTL_MS) return null;
-    return parsed.data;
-  } catch {
-    return null;
-  }
+  const parsed = getJson(SPOTIFY_SIGNAL_CACHE_KEY);
+  if (!parsed || Date.now() - parsed.timestamp > SPOTIFY_CACHE_TTL_MS) return null;
+  return parsed.data;
 }
 
 export function setCachedSpotifySignals(data) {
-  try {
-    if (!data) {
-      localStorage.removeItem(SPOTIFY_SIGNAL_CACHE_KEY);
-      return;
-    }
-    localStorage.setItem(
-      SPOTIFY_SIGNAL_CACHE_KEY,
-      JSON.stringify({ timestamp: Date.now(), data })
-    );
-  } catch (e) {
-    console.warn('Could not cache Spotify signals in localStorage:', e);
+  if (!data) {
+    remove(SPOTIFY_SIGNAL_CACHE_KEY);
+    return;
+  }
+  if (!setJson(SPOTIFY_SIGNAL_CACHE_KEY, { timestamp: Date.now(), data })) {
+    console.warn('Could not cache Spotify signals in localStorage');
   }
 }
 
 export function clearCachedSpotifySignals() {
-  try {
-    localStorage.removeItem(SPOTIFY_SIGNAL_CACHE_KEY);
-  } catch {
-    // Ignore
-  }
+  remove(SPOTIFY_SIGNAL_CACHE_KEY);
 }
 
 const VOCAB_KEY = 'orbitune_genre_vocab_v1';
@@ -61,14 +47,14 @@ const VOCAB_TTL_MS = 7 * 24 * 60 * 60 * 1000;
  * then treated as a genre).
  */
 async function loadGenreVocabulary() {
-  let stored = null;
-  try { stored = JSON.parse(localStorage.getItem(VOCAB_KEY) || 'null'); } catch { stored = null; }
+  const stored = getJson(VOCAB_KEY);
   if (stored?.aliases && Date.now() - stored.fetchedAt < VOCAB_TTL_MS) return stored;
   try {
     const fresh = await requestJson('/api/genre-vocabulary');
-    try { localStorage.setItem(VOCAB_KEY, JSON.stringify(fresh)); } catch { /* storage full: use it this once */ }
+    setJson(VOCAB_KEY, fresh); // if storage is full, use it this once
     return fresh;
-  } catch {
+  } catch (err) {
+    console.warn('Genre vocabulary request failed:', err.message);
     return stored?.aliases ? stored : null;
   }
 }
@@ -207,8 +193,9 @@ async function buildBrowserHistoryUniverse(
           mergedKnown[a.id] = entry;
         }
       });
-    } catch {
+    } catch (err) {
       // Offline or rate-limited; continue with cached genres + co-listening clustering
+      console.warn('Artist enrichment failed:', err.message);
     }
   }
 

@@ -1,4 +1,3 @@
-// server/places.js
 /**
  * Place knowledge for Last.fm disambiguation, from the runtime's own Intl country names
  * (no lists of our own): a tag that is a country name is a home country, not a genre,

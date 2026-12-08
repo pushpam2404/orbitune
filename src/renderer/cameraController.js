@@ -1,4 +1,3 @@
-// src/renderer/cameraController.js
 import * as THREE from 'three';
 
 /** Smooth camera flights: to a node, zoom in/out steps, or back to a view of the whole galaxy. */

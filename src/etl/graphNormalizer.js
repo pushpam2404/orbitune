@@ -1,4 +1,3 @@
-// src/etl/graphNormalizer.js
 import { TIER_BOUNDS, COLOR_SPOTIFY_GREEN } from '../config/constants.js';
 import { getDistinctClusterColor, UNCLASSIFIED_FAMILY } from '../config/genreTaxonomy.js';
 

@@ -1,4 +1,3 @@
-// server/app.js
 /** The /api Express app, shared by the local server (server/index.js) and Vercel (api/index.js). */
 import express from 'express';
 import { apiRouter } from './routes.js';

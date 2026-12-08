@@ -1,4 +1,3 @@
-// server/genreVocabulary.js
 /**
  * The music-genre catalogue, from public curated sources instead of hand-made lists:
  *   - Wikidata: every item that is an instance of "music genre" (or of a subclass of

@@ -1,4 +1,3 @@
-// src/ui/hud.js
 /**
  * Everything around the galaxy: top bar (search, History import/export/source-toggle,
  * view settings, Spotify), the Time & Memory Lens bar, mobile camera controls,
@@ -6,6 +5,7 @@
  * status counter, and loading state.
  */
 import { SPOTIFY_LOGIN_URL, logout } from '../api/backendClient.js';
+import { getRaw, setRaw } from '../api/storage.js';
 import { nodeMatchesLens } from '../renderer/celestialFactory.js';
 import { itemMetaLabel } from './detailPanel.js';
 import { escapeHtml as esc } from './escapeHtml.js';
@@ -356,14 +356,12 @@ export class Hud {
     const bindSlider = (id, label, format, onChange) => {
       const input = $(id);
       if (!input) return;
-      try {
-        const saved = localStorage.getItem(`orbitune_${id}`);
-        if (saved !== null) input.value = saved;
-      } catch { /* storage unavailable */ }
+      const saved = getRaw(`orbitune_${id}`);
+      if (saved !== null) input.value = saved;
       // Start the orbit slider paused for people who asked their system for less motion.
       if (id === 'orbit-speed-slider' && input.value === input.defaultValue &&
           window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-        try { if (localStorage.getItem(`orbitune_${id}`) === null) input.value = '0'; } catch { input.value = '0'; }
+        if (getRaw(`orbitune_${id}`) === null) input.value = '0';
       }
       // Only a move of the slider is stored, so the reduced-motion default above never sticks.
       const apply = (event) => {
@@ -372,7 +370,7 @@ export class Hud {
         if (lbl) lbl.textContent = format(v);
         onChange(v);
         if (event?.type === 'input') {
-          try { localStorage.setItem(`orbitune_${id}`, input.value); } catch { /* ignore */ }
+          setRaw(`orbitune_${id}`, input.value);
         }
       };
       input.addEventListener('input', apply);

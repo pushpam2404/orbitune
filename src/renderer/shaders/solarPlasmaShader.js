@@ -1,4 +1,3 @@
-// src/renderer/shaders/solarPlasmaShader.js
 import * as THREE from 'three';
 
 export const SolarPlasmaVertexShader = /* glsl */ `

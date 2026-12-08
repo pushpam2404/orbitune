@@ -1,4 +1,3 @@
-// server/routes.js
 import crypto from 'node:crypto';
 import { getGenreVocabulary } from './genreVocabulary.js';
 import express from 'express';

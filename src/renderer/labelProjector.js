@@ -1,4 +1,3 @@
-// src/renderer/labelProjector.js
 import * as THREE from 'three';
 import { nodeMatchesLens } from './celestialFactory.js';
 import { escapeHtml, safeColor } from '../ui/escapeHtml.js';

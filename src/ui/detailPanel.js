@@ -1,4 +1,3 @@
-// src/ui/detailPanel.js
 /**
  * Renders the details of a selected cluster, artist or song into the side panel.
  * Everything shown is real: why it's in your universe comes from the Spotify lists it

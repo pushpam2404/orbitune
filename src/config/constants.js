@@ -1,4 +1,3 @@
-// src/config/constants.js
 /**
  * ORBITUNE // 3D Music Universe - Physical, Visual & Telemetry Constants
  */

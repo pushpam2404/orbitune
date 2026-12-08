@@ -1,4 +1,3 @@
-// src/etl/historyParser.js
 /**
  * Shared Spotify Streaming History parser & temporal memory analyzer.
  * Works identically in Node (server/) and the browser (src/).

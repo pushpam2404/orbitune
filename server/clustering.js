@@ -1,4 +1,3 @@
-// server/clustering.js
 /**
  * Data-driven artist clustering.
  *

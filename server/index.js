@@ -1,4 +1,3 @@
-// server/index.js
 /**
  * Local server: the /api app plus the frontend (Vite middleware in dev, dist/ in production).
  * On Vercel, api/index.js serves /api and Vercel serves dist/ itself.

@@ -1,4 +1,3 @@
-// server/sessions.js
 /**
  * Stateless sessions: Spotify tokens live in an AES-256-GCM encrypted HttpOnly cookie,
  * so any serverless instance (Vercel) or a restarted dev server can read them.

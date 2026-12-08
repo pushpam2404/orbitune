@@ -1,4 +1,3 @@
-// server/genreEnrichment.js
 /**
  * Spotify stopped returning artist genres for Development Mode apps, so artist metadata
  * comes from Wikidata instead: one SPARQL query matches artists by their exact Spotify

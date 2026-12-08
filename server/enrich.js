@@ -1,4 +1,3 @@
-// server/enrich.js
 /**
  * Artist metadata lookups shared by /api/universe (a first batch on load) and
  * /api/enrich (the rest, in the background while the page is open).

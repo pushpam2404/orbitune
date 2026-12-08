@@ -1,4 +1,3 @@
-// src/config/genreTaxonomy.js
 /**
  * Cluster colors (137.5° golden-angle hue steps in OKLCH, gamut-clamped), the
  * "Genre Unknown" bucket, and basic genre-text normalisation. No genre knowledge lives here; see src/etl/genreSignals.js.

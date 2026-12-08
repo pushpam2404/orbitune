@@ -1,4 +1,3 @@
-// src/main.js
 import * as THREE from 'three';
 import { animate as motionAnimate } from 'motion';
 import { GALAXY_PRESETS } from './config/presets.js';

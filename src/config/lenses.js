@@ -1,4 +1,3 @@
-// src/config/lenses.js
 // Lens ids, labels and banner text. Memory lenses are fixed; era lenses come from
 // the years actually present in the listening history.
 import { nodeMatchesLens } from '../renderer/celestialFactory.js';

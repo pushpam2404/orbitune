@@ -1,4 +1,3 @@
-// src/renderer/shaders/planetShader.js
 import * as THREE from 'three';
 
 /**

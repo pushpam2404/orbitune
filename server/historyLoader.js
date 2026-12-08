@@ -1,7 +1,6 @@
-// server/historyLoader.js
 /**
  * Detects and parses local Spotify Streaming History JSON files placed inside the project
- * directory (e.g., `/Users/pushpam/Desktop/spotify/Spotify Extended Streaming History`).
+ * directory (e.g., `/path/to/Spotify Extended Streaming History`).
  * Caches the parsed summary in memory so reloads are instant.
  */
 import fs from 'node:fs';

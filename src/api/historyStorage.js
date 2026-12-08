@@ -1,16 +1,15 @@
-// src/api/historyStorage.js
 /**
  * Browser-side import, export, and IndexedDB persistence for Spotify Streaming History
  * and compiled Orbitune Universe snapshots.
  */
 import { parseStreamingEvents } from '../etl/historyParser.js';
 import { isZipFile, extractZipEntries } from './zipReader.js';
+import { STORAGE_PREFIX, migratePrefix } from './storage.js';
 
 const DB_NAME = 'orbitune_history_db';
 // Names from before the Astra -> Orbitune rename. Browsers and exported files may still hold them.
 const LEGACY_DB_NAME = 'astra_history_db';
 const LEGACY_STORAGE_PREFIX = 'astra_';
-const STORAGE_PREFIX = 'orbitune_';
 const STORE_NAME = 'kv';
 const HISTORY_KEY = 'imported_history_summary_v1';
 const SNAPSHOT_KEY = 'imported_universe_snapshot_v1';
@@ -88,16 +87,7 @@ export function upgradeLegacyFlags(record) {
 
 /** Moves settings and caches saved under the old key prefix. Call before anything reads them. */
 export function migrateLegacyLocalStorage() {
-  try {
-    for (const key of Object.keys(localStorage)) {
-      if (!key.startsWith(LEGACY_STORAGE_PREFIX)) continue;
-      const renamed = STORAGE_PREFIX + key.slice(LEGACY_STORAGE_PREFIX.length);
-      if (localStorage.getItem(renamed) === null) localStorage.setItem(renamed, localStorage.getItem(key));
-      localStorage.removeItem(key);
-    }
-  } catch {
-    // Ignore storage errors
-  }
+  migratePrefix(LEGACY_STORAGE_PREFIX, STORAGE_PREFIX);
 }
 
 let legacyDbMigration = null;

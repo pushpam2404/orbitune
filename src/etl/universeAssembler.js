@@ -1,4 +1,3 @@
-// src/etl/universeAssembler.js
 /**
  * Isomorphic universe dataset assembler & clustering pipeline.
  * Runs identically in Node (server/) and in the browser (src/) so large imported

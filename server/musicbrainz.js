@@ -1,4 +1,3 @@
-// server/musicbrainz.js
 /**
  * MusicBrainz lookup by Spotify artist URL. Two requests regardless of artist count:
  *   1. batch URL lookup (/ws/2/url?resource=...&resource=...) → MusicBrainz artist ids

@@ -1,4 +1,3 @@
-// src/api/artistMetaCache.js
 /**
  * Remembers artist genres/countries the backend has already looked up, so each load
  * only asks Wikidata/MusicBrainz/Last.fm about artists it hasn't seen. This is the
@@ -6,23 +5,21 @@
  * Entry shape: { g: string[] genres, c: string[] countries, t: lookup time (ms) }.
  */
 
+import { getJson, setJson } from './storage.js';
+
 const STORAGE_KEY = 'orbitune_artist_meta_v1';
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 // "Nothing found" is only remembered for a week: tags get added to Wikidata, MusicBrainz and Last.fm over time.
 const EMPTY_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function loadArtistMeta() {
-  try {
-    const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    const now = Date.now();
-    Object.keys(all).forEach(id => {
-      const age = now - (all[id]?.t || 0);
-      if (age > MAX_AGE_MS || (!all[id]?.g?.length && age > EMPTY_MAX_AGE_MS)) delete all[id];
-    });
-    return all;
-  } catch {
-    return {};
-  }
+  const all = getJson(STORAGE_KEY, {});
+  const now = Date.now();
+  Object.keys(all).forEach(id => {
+    const age = now - (all[id]?.t || 0);
+    if (age > MAX_AGE_MS || (!all[id]?.g?.length && age > EMPTY_MAX_AGE_MS)) delete all[id];
+  });
+  return all;
 }
 
 export function saveArtistMeta(newEntries) {
@@ -40,10 +37,8 @@ export function saveArtistMeta(newEntries) {
         };
       }
     }
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-    } catch (quotaErr) {
-      console.warn('[artistMetaCache] localStorage quota hit, pruning oldest empty entries:', quotaErr.message);
+    if (!setJson(STORAGE_KEY, all)) {
+      console.warn('[artistMetaCache] localStorage quota hit, pruning oldest empty entries');
       const sortedKeys = Object.keys(all).sort((a, b) => {
         const aHas = all[a].g?.length ? 1 : 0;
         const bHas = all[b].g?.length ? 1 : 0;
@@ -52,7 +47,7 @@ export function saveArtistMeta(newEntries) {
       });
       const dropCount = Math.ceil(sortedKeys.length * 0.25);
       for (let i = 0; i < dropCount; i++) delete all[sortedKeys[i]];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+      if (!setJson(STORAGE_KEY, all)) console.warn('[artistMetaCache] save failed after pruning');
     }
   } catch (err) {
     console.warn('[artistMetaCache] save failed:', err);

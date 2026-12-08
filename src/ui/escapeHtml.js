@@ -1,4 +1,3 @@
-// src/ui/escapeHtml.js
 /** Escapes text before it goes into an innerHTML template. */
 export const escapeHtml = (s) =>
   String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

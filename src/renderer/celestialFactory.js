@@ -1,4 +1,3 @@
-// src/renderer/celestialFactory.js
 import * as THREE from 'three';
 import { createSolarShaderMaterial } from './shaders/solarPlasmaShader.js';
 import { createPlanetMaterial, createMoonCrystalMaterial } from './shaders/planetShader.js';

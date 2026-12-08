@@ -1,4 +1,3 @@
-// server/clusterNaming.js
 /**
  * Names each cluster after the genres that distinguish it, using class-based TF-IDF
  * (c-TF-IDF) as in BERTopic: a cluster is treated as one document made of its members'
