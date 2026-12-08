@@ -5,76 +5,28 @@
  * status counter, and loading state.
  */
 import { SPOTIFY_LOGIN_URL, logout } from '../api/backendClient.js';
-import { getRaw, setRaw } from '../api/storage.js';
-import { nodeMatchesLens } from '../renderer/celestialFactory.js';
 import { itemMetaLabel } from './detailPanel.js';
 import { escapeHtml as esc } from './escapeHtml.js';
-import { availableLenses, lensDescription } from '../config/lenses.js';
+import { updateEnrichmentStatus } from './hudEnrichment.js';
+import { createLegend } from './hudLegend.js';
+import { createLensBar } from './hudLens.js';
+import { createSettingsPanel } from './hudSettings.js';
 import {
   springIn,
   animateDialogIn,
   animateDialogOut,
   transitionViews,
-  staggerRevealItems,
   attachPressFeedback
 } from './motionFx.js';
 
 const KIND_LABEL = { genre: 'Cluster', artist: 'Artist', track: 'Song' };
 const KIND_ORDER = { genre: 0, artist: 1, track: 2 };
 const MAX_RESULTS = 14;
-const REPLAY_STEP_MS = 2400;
 
 const $ = (id) => document.getElementById(id);
 
 /** "2024" for one year, "2020–2026" for several. `years` must be sorted. */
 export const yearRange = (years) => (years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : String(years[0] ?? ''));
-
-/**
- * Updates the exact "Pending vs. Newly Enriched on Reload" HUD counter banner.
- * Distinguishes between artists still waiting to be checked (`waitingCount`) and
- * artists whose genres were newly resolved in the background (`readyOnReloadCount`).
- */
-export function updateEnrichmentStatus({ waitingCount = 0, readyOnReloadCount = 0, onApply = null } = {}) {
-  const statusEl = document.getElementById('enrichment-status-banner');
-  if (!statusEl) return;
-
-  if (waitingCount === 0 && readyOnReloadCount === 0) {
-    statusEl.hidden = true;
-    statusEl.innerHTML = '';
-    return;
-  }
-
-  statusEl.hidden = false;
-  // Plain progress: the map refines itself while you're idle, so the button is only
-  // for applying the newest genres right away.
-  if (waitingCount > 0) {
-    statusEl.innerHTML = `
-      <span class="status-pulse-dot" aria-hidden="true"></span>
-      <span>Finding genres for <strong>${waitingCount.toLocaleString()}</strong> more artists. The map refines as they arrive.</span>
-      ${readyOnReloadCount > 0 ? '<button type="button" class="pill-action" data-enrich-reload>Update now</button>' : ''}
-    `;
-  } else {
-    statusEl.innerHTML = `
-      <span class="status-pulse-dot is-ready" aria-hidden="true"></span>
-      <span>Genres found for <strong>${readyOnReloadCount.toLocaleString()}</strong> more artists.</span>
-      <button type="button" class="pill-action" data-enrich-reload>Update map</button>
-    `;
-  }
-
-  const btn = statusEl.querySelector('[data-enrich-reload]');
-  if (btn) {
-    btn.onclick = (e) => {
-      e?.preventDefault();
-      btn.disabled = true;
-      btn.textContent = 'Updating…';
-      if (typeof onApply === 'function') {
-        onApply();
-      } else {
-        window.location.reload();
-      }
-    };
-  }
-}
 
 export class Hud {
   /**
@@ -86,10 +38,10 @@ export class Hud {
     this.cb = cb;
     this.authStatus = null;
     this.activeTab = 'clusters'; // 'clusters' | 'memories' | 'songs'
-    this.suns = [];
     this.initSearch();
-    this.initViewPanel();
-    this.initLensBar();
+    this.legend = createLegend(state, cb, { setLens: (lens) => this.lens.setLens(lens) });
+    this.settings = createSettingsPanel(state, cb);
+    this.lens = createLensBar(state, cb, { onApplied: () => this.legend.refresh() });
     this.initMobileCamControls();
     this.initSidePanel();
     this.initHistoryDialog();
@@ -219,199 +171,7 @@ export class Hud {
 
   /* ---------- Time & Memory Lens bar ---------- */
 
-  initLensBar() {
-    const bar = $('lens-bar');
-    bar.addEventListener('click', (e) => {
-      if (e.target.closest?.('[data-replay]')) return this.toggleReplay();
-      const btn = e.target.closest?.('.lens-pill');
-      if (!btn) return;
-      if (this.replayTimer) this.stopReplay({ resetLens: false });
-      this.setLens(btn.dataset.lens || 'all');
-    });
-  }
-
-  setLens(lens) {
-    this.state.activeLens = lens || 'all';
-    document.querySelectorAll('#lens-bar .lens-pill').forEach(btn => {
-      btn.classList.toggle('is-active', btn.dataset.lens === this.state.activeLens);
-    });
-
-    const banner = $('active-lens-banner');
-    const desc = lensDescription(this.state.activeLens);
-    if (desc) {
-      banner.replaceChildren();
-      const span = document.createElement('span');
-      span.textContent = `Showing ${desc}`;
-      const clearBtn = document.createElement('button');
-      clearBtn.type = 'button';
-      clearBtn.textContent = 'Reset';
-      clearBtn.addEventListener('click', () => this.setLens('all'));
-      banner.append(span, clearBtn);
-      banner.hidden = false;
-    } else {
-      banner.hidden = true;
-    }
-
-    this.renderClusters(this.suns);
-    this.renderMemoriesView();
-    this.renderSongsBrowser();
-    this.cb.onLensChange?.(this.state.activeLens);
-  }
-
-  /** Shows only the lenses that match something in this universe; hides the bar if none do. */
-  renderLensBar(enabled = true) {
-    const lenses = enabled ? availableLenses(this.state.nodes) : [];
-    const scroll = $('lens-bar').querySelector('.lens-scroll');
-    const pill = ({ id, label }) => {
-      const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'lens-pill', textContent: label });
-      btn.dataset.lens = id;
-      attachPressFeedback(btn);
-      return btn;
-    };
-    const firstEra = lenses.findIndex(l => l.id.startsWith('era_') || l.id.startsWith('early_'));
-    const pills = [pill({ id: 'all', label: 'All time' }), ...lenses.map(pill)];
-    if (firstEra > 0) {
-      const divider = Object.assign(document.createElement('span'), { className: 'lens-divider' });
-      divider.setAttribute('aria-hidden', 'true');
-      pills.splice(firstEra + 1, 0, divider);
-    }
-    const years = Object.keys(this.state.rawDataset?.historyMeta?.years || {});
-    if (enabled && years.length > 1) {
-      const replay = Object.assign(document.createElement('button'), { type: 'button', className: 'lens-pill lens-replay', textContent: this.replayTimer ? '■ Stop' : '▶ Replay years' });
-      replay.dataset.replay = '';
-      pills.unshift(replay); // first, so it never scrolls out of view behind the panel
-    }
-    scroll.replaceChildren(...pills);
-    $('lens-bar').hidden = !lenses.length;
-    if (this.state.activeLens !== 'all' && !lenses.some(l => l.id === this.state.activeLens)) this.state.activeLens = 'all';
-    scroll.querySelectorAll('.lens-pill').forEach(btn => btn.classList.toggle('is-active', btn.dataset.lens === this.state.activeLens));
-  }
-
-  /* ---------- Time-lapse: replay the history one year at a time ---------- */
-
-  toggleReplay() {
-    if (this.replayTimer) return this.stopReplay();
-    const years = Object.keys(this.state.rawDataset?.historyMeta?.years || {}).sort();
-    let i = 0;
-    const next = () => {
-      if (i === years.length) return this.stopReplay();
-      this.setLens(`year_${years[i]}`);
-      this.cb.onReplayYear?.(years[i]);
-      i++;
-      this.replayTimer = setTimeout(next, REPLAY_STEP_MS);
-    };
-    this.replayTimer = -1; // set before the first step so the button reads "Stop"
-    next();
-    this.syncReplayButton();
-  }
-
-  stopReplay({ resetLens = true } = {}) {
-    clearTimeout(this.replayTimer);
-    this.replayTimer = null;
-    this.cb.onReplayYear?.(null);
-    if (resetLens) this.setLens('all');
-    this.syncReplayButton();
-  }
-
-  syncReplayButton() {
-    const btn = document.querySelector('#lens-bar [data-replay]');
-    if (btn) btn.textContent = this.replayTimer ? '■ Stop' : '▶ Replay years';
-  }
-
   /* ---------- View settings ---------- */
-
-  initViewPanel() {
-    const btn = $('view-toggle-btn');
-    const panel = $('view-panel');
-    const setOpen = (open) => {
-      if (open) {
-        panel.hidden = false;
-        springIn(panel, { y: 8, scale: 0.95, visualDuration: 0.32 });
-      } else {
-        panel.hidden = true;
-      }
-      btn.setAttribute('aria-expanded', String(open));
-    };
-    btn.addEventListener('click', () => setOpen(panel.hidden));
-    document.addEventListener('pointerdown', (e) => {
-      if (!panel.hidden && !panel.contains(e.target) && e.target !== btn) setOpen(false);
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') setOpen(false);
-    });
-
-    ['genres', 'artists', 'tracks', 'edges', 'labels'].forEach(layer => {
-      $(`toggle-${layer}`).addEventListener('change', (e) => this.setLayer(layer, e.target.checked));
-    });
-    $('layers-reset-btn').addEventListener('click', () => ['genres', 'artists', 'tracks'].forEach(l => this.setLayer(l, true)));
-
-    const histCheckbox = $('toggle-history-songs');
-    if (histCheckbox) {
-      histCheckbox.checked = !this.state.spotifyApiOnly && this.state.layers.historySongs !== false;
-      histCheckbox.addEventListener('change', (e) => {
-        this.cb.onToggleHistorySongs?.(e.target.checked);
-      });
-    }
-
-    const bindSlider = (id, label, format, onChange) => {
-      const input = $(id);
-      if (!input) return;
-      const saved = getRaw(`orbitune_${id}`);
-      if (saved !== null) input.value = saved;
-      // Start the orbit slider paused for people who asked their system for less motion.
-      if (id === 'orbit-speed-slider' && input.value === input.defaultValue &&
-          window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-        if (getRaw(`orbitune_${id}`) === null) input.value = '0';
-      }
-      // Only a move of the slider is stored, so the reduced-motion default above never sticks.
-      const apply = (event) => {
-        const v = Number(input.value);
-        const lbl = $(label);
-        if (lbl) lbl.textContent = format(v);
-        onChange(v);
-        if (event?.type === 'input') {
-          setRaw(`orbitune_${id}`, input.value);
-        }
-      };
-      input.addEventListener('input', apply);
-      this.applyInitialSettings.push(apply);
-    };
-    this.applyInitialSettings = [];
-
-    bindSlider('orbit-speed-slider', 'orbit-speed-val', v => (v === 0 ? 'paused' : `${v}×`), v => this.cb.onOrbitSpeed(v));
-    bindSlider('cluster-spread-slider', 'cluster-spread-val', v => `${v.toFixed(2).replace(/\.?0+$/, '')}×`, v => this.cb.onClusterSpread?.(v));
-    $('node-scale-slider').addEventListener('input', (e) => {
-      const v = Number(e.target.value);
-      $('node-scale-val').textContent = `${v}×`;
-      this.cb.onNodeScale(v);
-    });
-  }
-
-  setLayer(layer, on) {
-    this.state.layers[layer] = on;
-    $(`toggle-${layer}`).checked = on;
-    const { genres, artists, tracks } = this.state.layers;
-    $('layers-hidden-note').hidden = genres || artists || tracks;
-    this.cb.onLayersChange();
-  }
-
-  syncHistoryToggleUI() {
-    const histCheckbox = $('toggle-history-songs');
-    const includeHistory = !this.state.spotifyApiOnly && this.state.layers.historySongs !== false;
-    if (histCheckbox) histCheckbox.checked = includeHistory;
-
-    const mergedBtn = $('mode-merged-btn');
-    const spotifyOnlyBtn = $('mode-spotify-only-btn');
-    if (mergedBtn && spotifyOnlyBtn) {
-      mergedBtn.classList.toggle('btn-starlight', includeHistory);
-      spotifyOnlyBtn.classList.toggle('btn-starlight', !includeHistory);
-    }
-  }
-
-  restoreSettings() {
-    this.applyInitialSettings.forEach(apply => apply());
-    this.syncHistoryToggleUI();
-  }
 
   /* ---------- Side panel (Clusters | Memories | Songs) with smooth mobile gestures ---------- */
 
@@ -516,8 +276,8 @@ export class Hud {
     $('memories-list').hidden = this.activeTab !== 'memories';
     $('songs-browser').hidden = this.activeTab !== 'songs';
 
-    if (this.activeTab === 'memories') this.renderMemoriesView();
-    if (this.activeTab === 'songs') this.renderSongsBrowser();
+    if (this.activeTab === 'memories') this.legend.renderMemoriesView();
+    if (this.activeTab === 'songs') this.legend.renderSongsBrowser();
   }
 
   isPhone() {
@@ -553,229 +313,6 @@ export class Hud {
     if (this.isPhone()) this.setSheet(true);
   }
 
-  /** Clusters, largest first; clicking one flies to it and opens its details. */
-  renderClusters(suns) {
-    this.suns = suns || [];
-    const list = $('cluster-list');
-    const lens = this.state.activeLens || 'all';
-    const hasLens = lens !== 'all';
-
-    list.replaceChildren(...this.suns
-      .filter(sun => sun.meshGroup?.visible !== false)
-      .slice()
-      .sort((a, b) => (b.neighbors?.size || 0) - (a.neighbors?.size || 0))
-      .map(sun => {
-        const visibleArtists = [...(sun.neighbors || [])]
-          .map(id => this.state.nodeMap.get(id))
-          .filter(n => n && n.type === 'artist' && n.meshGroup?.visible !== false);
-
-        const li = document.createElement('li');
-        li.className = 'cluster-item';
-        li.tabIndex = 0;
-        const swatch = document.createElement('span');
-        swatch.className = 'cluster-swatch';
-        swatch.style.background = sun.color;
-        const text = document.createElement('span');
-        const name = document.createElement('span');
-        name.className = 'cluster-name';
-        name.textContent = sun.name;
-        const sub = document.createElement('span');
-        sub.className = 'cluster-sub';
-        const topNames = (sun.topArtists || sun.subgenres || []).slice(0, 3).join(', ');
-        const songCnt = sun.trackCount ? ` · ${sun.trackCount} songs` : '';
-        sub.textContent = `${topNames}${songCnt}`;
-        text.append(name, sub);
-
-        const count = document.createElement('span');
-        count.className = 'cluster-count';
-        if (hasLens) {
-          const matchingArtists = visibleArtists.filter(n => nodeMatchesLens(n, lens)).length;
-          count.textContent = `${matchingArtists}/${visibleArtists.length}`;
-          count.title = 'Matching artists in this lens';
-        } else {
-          count.textContent = visibleArtists.length;
-          count.title = 'Artists';
-        }
-        li.append(swatch, text, count);
-        const select = () => this.cb.onSelectNode(sun);
-        li.addEventListener('click', select);
-        li.addEventListener('keydown', (e) => { if (e.key === 'Enter') select(); });
-        return li;
-      }));
-
-    staggerRevealItems(list, 'li', { limit: 35, staggerDelay: 0.015 });
-    this.renderMemoriesView();
-    this.renderSongsBrowser();
-  }
-
-  /**
-   * Renders the "Memories" tab: curated sections for Past Favorites, Dormant Gems
-   * ("Haven't heard in a while"), Early 2024 / 2025 Time Capsules, and All-Time Staples.
-   */
-  renderMemoriesView() {
-    const container = $('memories-list');
-    if (!container) return;
-
-    const tracks = this.state.nodes.filter(n => n.type === 'track' && n.meshGroup?.visible !== false && n.history?.plays);
-    const artists = this.state.nodes.filter(n => n.type === 'artist' && n.meshGroup?.visible !== false && n.history?.plays);
-
-    if (!tracks.length && !artists.length) {
-      container.replaceChildren();
-      const empty = document.createElement('p');
-      empty.className = 'empty-note';
-      empty.textContent = 'Import your Spotify streaming history (History, top right) to see past favorites, songs you haven’t heard in a while, and yearly time capsules.';
-      container.append(empty);
-      return;
-    }
-
-    const pastFavs = tracks
-      .filter(t => t.history?.tags?.includes('past_fav'))
-      .sort((a, b) => b.history.plays - a.history.plays)
-      .slice(0, 12);
-
-    const dormantGems = tracks
-      .filter(t => t.history?.tags?.includes('dormant') && t.history.plays >= 10)
-      .sort((a, b) => (b.history.plays * Math.sqrt(b.history.daysSinceLast)) - (a.history.plays * Math.sqrt(a.history.daysSinceLast)))
-      .slice(0, 12);
-
-    // Time capsules for the two most recent years in the history.
-    const years = Object.keys(this.state.rawDataset?.historyMeta?.years || {}).sort().reverse().slice(0, 2);
-    const yearTracks = (year) => tracks
-      .filter(t => t.history?.peakYear === year)
-      .sort((a, b) => (b.history.byYear?.[year] || 0) - (a.history.byYear?.[year] || 0))
-      .slice(0, 10);
-
-    const buildGroup = (title, subtitle, lensId, items) => {
-      if (!items.length) return null;
-      const sec = document.createElement('section');
-      sec.className = 'memory-group';
-      const head = document.createElement('div');
-      head.className = 'memory-group-head';
-      const h3 = document.createElement('h3');
-      h3.textContent = title;
-      const lensBtn = document.createElement('button');
-      lensBtn.type = 'button';
-      lensBtn.className = 'memory-lens-link';
-      lensBtn.textContent = this.state.activeLens === lensId ? 'Showing in 3D' : 'Light up in 3D';
-      lensBtn.addEventListener('click', () => this.setLens(this.state.activeLens === lensId ? 'all' : lensId));
-      head.append(h3, lensBtn);
-
-      const sub = document.createElement('p');
-      sub.className = 'memory-group-sub';
-      sub.textContent = subtitle;
-
-      const ul = document.createElement('ul');
-      ul.className = 'song-list';
-      items.forEach(item => {
-        const li = document.createElement('li');
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.addEventListener('click', () => this.cb.onSelectNode(item));
-
-        const main = document.createElement('span');
-        main.className = 'song-main';
-        const tSpan = document.createElement('span');
-        tSpan.className = 'song-title';
-        tSpan.textContent = item.name;
-        const aSpan = document.createElement('span');
-        aSpan.className = 'song-sub';
-        aSpan.textContent = item.connectedArtists?.[0] || item.artistName || '';
-        main.append(tSpan, aSpan);
-
-        const meta = document.createElement('span');
-        meta.className = 'song-meta';
-        meta.textContent = itemMetaLabel(item);
-
-        btn.append(main, meta);
-        li.append(btn);
-        ul.append(li);
-      });
-
-      sec.append(head, sub, ul);
-      return sec;
-    };
-
-    const groups = [
-      buildGroup(
-        'Past Favorites',
-        'Songs you played on repeat in earlier eras that faded from recent rotation.',
-        'past_fav',
-        pastFavs
-      ),
-      buildGroup(
-        'Haven’t Heard in a While',
-        'High-play songs untouched for 4+ months.',
-        'dormant',
-        dormantGems
-      ),
-      ...years.map((year, i) => buildGroup(
-        i === 0 ? `${year} Favorites` : `${year} Time Capsule`,
-        `Songs you had on heavy rotation in ${year}.`,
-        Number(year) <= 2022 ? 'era_2020_2022' : `era_${year}`,
-        yearTracks(year)
-      ))
-    ].filter(Boolean);
-
-    container.replaceChildren(...groups);
-    staggerRevealItems(container, '.memory-group', { limit: 8, staggerDelay: 0.03 });
-  }
-
-  /**
-   * Renders the "Songs" tab: lets the user browse and sort all songs in the universe
-   * (automatically filtered by the active Time & Memory Lens and history toggle).
-   */
-  renderSongsBrowser() {
-    const container = $('songs-browser');
-    if (!container) return;
-
-    const lens = this.state.activeLens || 'all';
-    const allTracks = this.state.nodes
-      .filter(n => n.type === 'track' && n.meshGroup?.visible !== false && nodeMatchesLens(n, lens))
-      .sort((a, b) => (b.history?.plays || b.plays || 0) - (a.history?.plays || a.plays || 0));
-
-    if (!allTracks.length) {
-      const p = document.createElement('p');
-      p.className = 'empty-note';
-      p.textContent = 'No songs match the selected filter.';
-      container.replaceChildren(p);
-      return;
-    }
-
-    const countNote = document.createElement('p');
-    countNote.className = 'memory-group-sub';
-    countNote.textContent = `Showing top ${Math.min(150, allTracks.length)} of ${allTracks.length.toLocaleString()} songs${lens !== 'all' ? ' in this lens' : ''}. Tap any song to fly to its moon.`;
-
-    const ul = document.createElement('ul');
-    ul.className = 'song-list';
-    allTracks.slice(0, 150).forEach(t => {
-      const li = document.createElement('li');
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.addEventListener('click', () => this.cb.onSelectNode(t));
-
-      const main = document.createElement('span');
-      main.className = 'song-main';
-      const title = document.createElement('span');
-      title.className = 'song-title';
-      title.textContent = t.name;
-      const sub = document.createElement('span');
-      sub.className = 'song-sub';
-      sub.textContent = t.connectedArtists?.[0] || t.artistName || '';
-      main.append(title, sub);
-
-      const meta = document.createElement('span');
-      meta.className = 'song-meta';
-      meta.textContent = itemMetaLabel(t);
-
-      btn.append(main, meta);
-      li.append(btn);
-      ul.append(li);
-    });
-
-    container.replaceChildren(countNote, ul);
-    staggerRevealItems(ul, 'li', { limit: 30, staggerDelay: 0.015 });
-  }
-
   /* ---------- History Import, Source Mode & Export Dialog ---------- */
 
   initHistoryDialog() {
@@ -802,7 +339,7 @@ export class Hud {
     openBtn.addEventListener('click', () => {
       this.setHistoryFeedback(null);
       this.updateHistoryDialogStatus();
-      this.syncHistoryToggleUI();
+      this.settings.syncHistoryToggleUI();
       dialog.showModal();
       animateDialogIn(dialog);
     });
@@ -813,18 +350,18 @@ export class Hud {
 
     mergedBtn?.addEventListener('click', () => {
       this.cb.onToggleHistorySongs?.(true);
-      this.syncHistoryToggleUI();
+      this.settings.syncHistoryToggleUI();
       this.updateHistoryDialogStatus();
     });
     spotifyOnlyBtn?.addEventListener('click', async () => {
       this.cb.onToggleHistorySongs?.(false);
-      this.syncHistoryToggleUI();
+      this.settings.syncHistoryToggleUI();
       this.updateHistoryDialogStatus();
       await closeDialog();
     });
     removeHistoryBtn?.addEventListener('click', async () => {
       await this.cb.onRemoveHistory?.();
-      this.syncHistoryToggleUI();
+      this.settings.syncHistoryToggleUI();
       this.updateHistoryDialogStatus();
       await closeDialog();
     });

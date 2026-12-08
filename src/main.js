@@ -94,7 +94,7 @@ async function initApp() {
 
   function selectNode(node) {
     if (!node) return;
-    if (!AppState.layers[LAYER_OF[node.type]]) hud.setLayer(LAYER_OF[node.type], true);
+    if (!AppState.layers[LAYER_OF[node.type]]) hud.settings.setLayer(LAYER_OF[node.type], true);
     AppState.selectedNode = node;
     cameraController.flyToNode(node);
     detailPanel.render(node);
@@ -127,7 +127,7 @@ async function initApp() {
     try {
       const lens = params.get('lens') || 'all';
       const knownLens = lens === 'all' || document.querySelector(`#lens-bar .lens-pill[data-lens="${CSS.escape(lens)}"]`);
-      if (knownLens && lens !== AppState.activeLens) hud.setLens(lens);
+      if (knownLens && lens !== AppState.activeLens) hud.lens.setLens(lens);
       const node = AppState.nodeMap.get(params.get('node'));
       if (node && node !== AppState.selectedNode) selectNode(node);
       else if (!node && AppState.selectedNode) {
@@ -148,7 +148,7 @@ async function initApp() {
     isDemo: () => AppState.isDemo,
     likedSongsConnected: () => !authStatus.missingScopes?.includes('user-library-read'),
     getActiveLens: () => AppState.activeLens,
-    onSetLens: (lens) => hud.setLens(lens)
+    onSetLens: (lens) => hud.lens.setLens(lens)
   });
 
   const hud = new Hud(AppState, {
@@ -168,7 +168,7 @@ async function initApp() {
     onToggleHistorySongs: async (includeHistory) => {
       AppState.layers.historySongs = includeHistory;
       AppState.spotifyApiOnly = !includeHistory;
-      hud.syncHistoryToggleUI();
+      hud.settings.syncHistoryToggleUI();
       hud.updateHistoryButtonBadge();
 
       const hasSpotifyItemsInCurrent = AppState.nodes.some(n => n.fromSpotifyApi);
@@ -202,7 +202,7 @@ async function initApp() {
       AppState.spotifyApiOnly = true;
       AppState.layers.historySongs = false;
       await clearStoredHistory();
-      hud.syncHistoryToggleUI();
+      hud.settings.syncHistoryToggleUI();
       hud.updateHistoryButtonBadge();
       if (authStatus.loggedIn) {
         await loadLive({ historySummary: null, useLocalHistory: false, spotifyApiOnly: true });
@@ -242,7 +242,7 @@ async function initApp() {
       if (parsed.kind === 'history') progress?.(`Found ${parsed.historySummary.validPlays.toLocaleString()} plays. Building your map…`);
       AppState.spotifyApiOnly = false;
       AppState.layers.historySongs = true;
-      hud.syncHistoryToggleUI();
+      hud.settings.syncHistoryToggleUI();
 
       if (parsed.kind === 'snapshot') {
         if (parsed.artistMeta) saveArtistMeta(parsed.artistMeta);
@@ -267,7 +267,7 @@ async function initApp() {
       AppState.historySummary = null;
       AppState.spotifyApiOnly = false;
       AppState.layers.historySongs = true;
-      hud.syncHistoryToggleUI();
+      hud.settings.syncHistoryToggleUI();
       await saveStoredHistorySummary(null);
       await saveStoredUniverseSnapshot(null);
       await loadLive({ useLocalHistory: true });
@@ -480,10 +480,10 @@ async function initApp() {
 
     suns = AppState.nodes.filter(n => n.type === 'genre');
     labelProjector.syncLabels(AppState.nodes, selectNode);
-    hud.renderLensBar(Boolean(!AppState.isDemo || rawDataset.historyMeta));
+    hud.lens.renderLensBar(Boolean(!AppState.isDemo || rawDataset.historyMeta));
     hud.updateHistoryButtonBadge();
     applyLayerVisibility();
-    hud.restoreSettings();
+    hud.settings.restoreSettings();
     if (!morph) cameraController.resetOverview();
   }
 
@@ -505,7 +505,7 @@ async function initApp() {
     if (factory.artistMesh) factory.artistMesh.visible = factory.artistDecor.visible = AppState.layers.artists;
     if (edgeGroup) edgeGroup.visible = AppState.layers.edges;
     factory.focusKey = null;
-    hud.renderClusters(suns);
+    hud.legend.renderClusters(suns);
     if (AppState.rawDataset && !AppState.isDemo) updateUniverseCaption(AppState.rawDataset);
   }
 
@@ -687,7 +687,7 @@ async function initApp() {
   let lastInteraction = performance.now();
   ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(type =>
     window.addEventListener(type, () => { lastInteraction = performance.now(); }, { passive: true }));
-  const isIdle = () => !AppState.selectedNode && !hud.replayTimer && document.visibilityState === 'visible' &&
+  const isIdle = () => !AppState.selectedNode && !hud.lens.isReplaying() && document.visibilityState === 'visible' &&
     performance.now() - lastInteraction > AUTO_REFINE_IDLE_MS;
 
   let enrichRun = 0;
