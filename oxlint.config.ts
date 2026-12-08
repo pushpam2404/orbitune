@@ -8,7 +8,6 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
   rules: {
-    'import/no-namespace': 'off',
     'quality/no-array-filter-map': 'off',
     'quality/no-conditional-empty-object-spread': 'off',
     'typescript/await-thenable': 'off',
@@ -27,6 +26,18 @@ export default defineConfig({
     'unicorn/prefer-string-replace-all': 'off'
   },
   overrides: [
+    {
+      files: [
+        'src/renderer/**/*.js',
+        'src/physics/galaxyLayout.js',
+        'src/app/morph.js',
+        'src/app/interaction.js'
+      ],
+      rules: {
+        // Three.js idiomatic namespace import (import * as THREE from 'three').
+        'import/no-namespace': 'off'
+      }
+    },
     {
       files: [
         'server/**/*.js',
