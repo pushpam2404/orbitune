@@ -32,7 +32,7 @@ function score(listener, artists) {
   const sumB = [...byT.values()].reduce((s, x) => s + choose2(x), 0);
   const expected = sumA * sumB / choose2(rows.length);
   const ari = (sumIJ - expected) / ((sumA + sumB) / 2 - expected || 1);
-  const purity = [...byC.keys()].reduce((s, c) => s + Math.max(...[...cont].filter(([k]) => k.startsWith(c + '|')).map(([, v]) => v)), 0) / rows.length;
+  const purity = [...byC.keys()].reduce((s, c) => s + Math.max(...[...cont].flatMap(([k, v]) => (k.startsWith(c + '|') ? [v] : []))), 0) / rows.length;
   return { ari: +ari.toFixed(3), purity: +purity.toFixed(3), scored: rows.length };
 }
 

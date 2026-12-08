@@ -23,9 +23,10 @@ export function createLegend(state, cb, { setLens }) {
       .slice()
       .sort((a, b) => (b.neighbors?.size || 0) - (a.neighbors?.size || 0))
       .map(sun => {
-        const visibleArtists = [...(sun.neighbors || [])]
-          .map(id => state.nodeMap.get(id))
-          .filter(n => n && n.type === 'artist' && n.meshGroup?.visible !== false);
+        const visibleArtists = [...(sun.neighbors || [])].flatMap(id => {
+          const n = state.nodeMap.get(id);
+          return n && n.type === 'artist' && n.meshGroup?.visible !== false ? [n] : [];
+        });
 
         const li = document.createElement('li');
         li.className = 'cluster-item';

@@ -77,10 +77,10 @@ export function describeClusters(clusters, uncharted, byId, n, nameable = null) 
     const artistCount = new Map();
     known.forEach(id => new Set(byId.get(id).genres).forEach(g => artistCount.set(g, (artistCount.get(g) || 0) + 1)));
     // Consensus: on at least 2 artists and MIN_SUPPORT of the cluster's listening.
-    const ranked = [...counts[idx]]
-      .filter(([g, w]) => (artistCount.get(g) || 0) >= Math.min(2, members.length) && w / knownWeight >= MIN_SUPPORT && canName(g))
-      .map(([g, w]) => ({ g, score: (w / (totals[idx] || 1)) * Math.log(1 + avgTags / freq.get(g)) }))
-      .sort((x, y) => y.score - x.score || x.g.localeCompare(y.g));
+    const ranked = [...counts[idx]].flatMap(([g, w]) => {
+      if ((artistCount.get(g) || 0) < Math.min(2, members.length) || w / knownWeight < MIN_SUPPORT || !canName(g)) { return []; }
+      return [{ g, score: (w / (totals[idx] || 1)) * Math.log(1 + avgTags / freq.get(g)) }];
+    }).sort((x, y) => y.score - x.score || x.g.localeCompare(y.g));
 
     const candidates = [];
     const top = ranked.slice(0, 6);

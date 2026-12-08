@@ -53,7 +53,7 @@ export function itemMetaLabel(item) {
     parts.push(h.shortBadge);
   } else {
     const ranks = item.ranks || {};
-    const best = RANGE_ORDER.map(r => ranks[r] && { r, rank: ranks[r] }).filter(Boolean).sort((a, b) => a.rank - b.rank)[0];
+    const best = RANGE_ORDER.flatMap(r => (ranks[r] ? [{ r, rank: ranks[r] }] : [])).sort((a, b) => a.rank - b.rank)[0];
     if (best) { parts.push(`#${best.rank} ${RANGE_LABEL[best.r]}`); }
     else if (item.liked) { parts.push('Liked'); }
     else if (item.recentPlays) { parts.push('Recent'); }
@@ -143,8 +143,17 @@ export class DetailPanel {
     this.ctx = ctx;
   }
 
+  resolveNodes(ids, predicate) {
+    const out = [];
+    for (const id of ids || []) {
+      const n = this.ctx.resolve(id);
+      if (n && (!predicate || predicate(n))) { out.push(n); }
+    }
+    return out;
+  }
+
   neighbors(node, type) {
-    return [...(node.neighbors || [])].map(id => this.ctx.resolve(id)).filter(n => n && n.type === type && n.meshGroup?.visible !== false);
+    return this.resolveNodes(node.neighbors, n => n.type === type && n.meshGroup?.visible !== false);
   }
 
   chipFor(node) {
@@ -346,11 +355,9 @@ export class DetailPanel {
   }
 
   renderArtist(node) {
-    const clusters = [...(node.neighbors || [])].map(id => this.ctx.resolve(id)).filter(n => n && n.type === 'genre');
+    const clusters = this.resolveNodes(node.neighbors, n => n.type === 'genre');
     const tracks = this.neighbors(node, 'track').sort((a, b) => (b.history?.plays || b.plays) - (a.history?.plays || a.plays));
-    const collaborators = [...(node.collaboratorArtistIds || [])]
-      .map(id => this.ctx.resolve(id))
-      .filter(a => a && a.meshGroup?.visible !== false)
+    const collaborators = this.resolveNodes(node.collaboratorArtistIds, a => a.meshGroup?.visible !== false)
       .sort((a, b) => (b.history?.plays || b.plays) - (a.history?.plays || a.plays));
 
     const parts = [
@@ -367,9 +374,7 @@ export class DetailPanel {
     }
 
     if (!this.ctx.isDemo()) {
-      const reasons = RANGE_ORDER
-        .filter(r => node.ranks?.[r])
-        .map(r => `Top artist, ${RANGE_LABEL[r]} (#${node.ranks[r]})`);
+      const reasons = RANGE_ORDER.flatMap(r => (node.ranks?.[r] ? [`Top artist, ${RANGE_LABEL[r]} (#${node.ranks[r]})`] : []));
       const charted = tracks.filter(t => Object.keys(t.ranks || {}).length).length;
       const liked = tracks.filter(t => t.liked).length;
       const recent = tracks.filter(t => t.recentPlays).length;
@@ -451,11 +456,12 @@ export class DetailPanel {
 
   renderSong(node) {
     const artist = this.ctx.resolve(node.artistId);
-    const featList = [...new Set([...(node.featArtistIds || []), ...(node.featArtistId ? [node.featArtistId] : [])])]
-      .filter(id => id && id !== node.artistId)
-      .map(id => this.ctx.resolve(id))
-      .filter(Boolean);
-    const clusters = artist ? [...(artist.neighbors || [])].map(id => this.ctx.resolve(id)).filter(n => n && n.type === 'genre') : [];
+    const featList = [...new Set([...(node.featArtistIds || []), ...(node.featArtistId ? [node.featArtistId] : [])])].flatMap(id => {
+      if (!id || id === node.artistId) { return []; }
+      const resolved = this.ctx.resolve(id);
+      return resolved ? [resolved] : [];
+    });
+    const clusters = artist ? this.resolveNodes(artist.neighbors, n => n.type === 'genre') : [];
 
     const byChildren = [
       'by ',
@@ -482,9 +488,7 @@ export class DetailPanel {
     if (histCard) { parts.push(histCard); }
 
     if (!this.ctx.isDemo()) {
-      const reasons = RANGE_ORDER
-        .filter(r => node.ranks?.[r])
-        .map(r => `Top song, ${RANGE_LABEL[r]} (#${node.ranks[r]})`);
+      const reasons = RANGE_ORDER.flatMap(r => (node.ranks?.[r] ? [`Top song, ${RANGE_LABEL[r]} (#${node.ranks[r]})`] : []));
       if (node.liked) { reasons.push('In your Liked Songs'); }
       if (node.recentPlays) { reasons.push(node.recentPlays > 1 ? `Played ${node.recentPlays} times recently` : 'Played recently'); }
       if (node.history?.plays) {

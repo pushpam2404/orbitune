@@ -262,9 +262,10 @@ function doubtGenresAgainstContext(artists, byId, collabs, together, cosine) {
     // Only tags that rest on Last.fm's shared artist page alone are open to doubt;
     // confirmed tags stand even when you play the artist among very different music.
     if (!a.genres?.length || !a.unverifiedTags || !a.vecIdx.length) { return; }
-    const ctx = [...(partners.get(a.id) || new Map())]
-      .map(([q, w]) => [byId.get(q), w])
-      .filter(([p]) => p.genres?.length && p.vecIdx.length);
+    const ctx = [...(partners.get(a.id) || new Map())].flatMap(([q, w]) => {
+      const p = byId.get(q);
+      return p.genres?.length && p.vecIdx.length ? [[p, w]] : [];
+    });
     const total = ctx.reduce((sum, [, w]) => sum + w, 0);
     if (ctx.length < CONTEXT_MIN_PARTNERS || total < CONTEXT_MIN_WEIGHT) { return; }
     // Do the partners agree with each other, and does this artist fit none of them?
@@ -418,17 +419,15 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
     }
     (collabPartners.get(a.id) || []).forEach(add);
 
-    musicalNeighbors[i] = cand
-      .map(j => ({ j, w: musicalSim(a, artists[j]) }))
-      .filter(e => e.w > 0)
-      .sort((x, y) => y.w - x.w || pairHash(i, x.j) - pairHash(i, y.j))
-      .slice(0, MAX_NEIGHBORS);
+    musicalNeighbors[i] = cand.flatMap(j => {
+      const w = musicalSim(a, artists[j]);
+      return w > 0 ? [{ j, w }] : [];
+    }).sort((x, y) => y.w - x.w || pairHash(i, x.j) - pairHash(i, y.j)).slice(0, MAX_NEIGHBORS);
 
-    neighbors[i] = cand
-      .map(j => ({ j, w: rawSim(a, artists[j]) }))
-      .filter(e => e.w > 0)
-      .sort((x, y) => y.w - x.w || pairHash(i, x.j) - pairHash(i, y.j))
-      .slice(0, MAX_NEIGHBORS);
+    neighbors[i] = cand.flatMap(j => {
+      const w = rawSim(a, artists[j]);
+      return w > 0 ? [{ j, w }] : [];
+    }).sort((x, y) => y.w - x.w || pairHash(i, x.j) - pairHash(i, y.j)).slice(0, MAX_NEIGHBORS);
   }
 
   const edgeW = new Map();

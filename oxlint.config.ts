@@ -8,7 +8,6 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
   rules: {
-    'quality/no-array-filter-map': 'off',
     'quality/no-conditional-empty-object-spread': 'off',
     'typescript/await-thenable': 'off',
     'typescript/no-floating-promises': 'off',
