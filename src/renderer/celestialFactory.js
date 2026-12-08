@@ -171,7 +171,7 @@ export class CelestialFactory {
 
     artistNodes.forEach((node, i) => {
       const listen = node.normScore ?? 1;
-      const rawHash = Math.abs(parseInt(String(node.id).replace(/[^0-9a-z]/gi, '').slice(-6), 36) || (i * 137));
+      const rawHash = Math.abs(Number.parseInt(String(node.id).replace(/[^0-9a-z]/gi, '').slice(-6), 36) || (i * 137));
       const seed = (rawHash % 480) / 1000 + 0.005;
       node.artistIndex = i;
       node.seedFrac = seed;
