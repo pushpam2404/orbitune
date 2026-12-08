@@ -39,7 +39,7 @@ export function isFreshMeta(m) {
 /**
  * Looks up the given artists (in priority order) within budgetMs.
  * @param {Array<{id, name, track?}>} artists
- * @returns {{ meta: Map<id, {g, c}>, done: Set<id>, warnings: string[], stats: object }}
+ * @returns {Promise<{ meta: Map<id, {g, c}>, done: Set<id>, warnings: string[], stats: object }>}
  *   `done` = artists whose lookup is complete (safe for the browser to remember).
  */
 export async function enrichArtists(artists, budgetMs) {
