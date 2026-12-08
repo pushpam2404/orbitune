@@ -26,7 +26,7 @@ const MAX_RESULTS = 14;
 const $ = (id) => document.getElementById(id);
 
 /** "2024" for one year, "2020–2026" for several. `years` must be sorted. */
-export const yearRange = (years) => (years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : String(years[0] ?? ''));
+export const yearRange = (years) => (years.length > 1 ? `${years[0]}–${years.at(-1)}` : String(years[0] ?? ''));
 
 export class Hud {
   /**

@@ -188,8 +188,8 @@ function computeTemporalProfile(entry, refTs, kind = 'track') {
     shortBadge = `${formatRelativeDays(daysSinceLast)}`;
   } else if (isAllTimeStaple) {
     status = 'all_time_staple';
-    statusLabel = `All-time staple (${activeYears[0]}–${activeYears[activeYears.length - 1]})`;
-    shortBadge = `Staple · ${activeYears[0]}–${String(activeYears[activeYears.length - 1]).slice(-2)}`;
+    statusLabel = `All-time staple (${activeYears[0]}–${activeYears.at(-1)})`;
+    shortBadge = `Staple · ${activeYears[0]}–${String(activeYears.at(-1)).slice(-2)}`;
   } else if (isCurrentRotation) {
     status = 'current_rotation';
     statusLabel = 'Current rotation';
@@ -211,7 +211,7 @@ function computeTemporalProfile(entry, refTs, kind = 'track') {
   } else if (isDormant) {
     memoryNote = `Heard ${plays} times (mostly around ${peakEra}), and haven’t played since ${formatMonthYear(lastTs)} (${relLast}).`;
   } else if (isAllTimeStaple) {
-    memoryNote = `All-time staple across ${activeYears.length} years (${activeYears[0]}–${activeYears[activeYears.length - 1]}), peaking in ${peakEra} with ${plays} total plays.`;
+    memoryNote = `All-time staple across ${activeYears.length} years (${activeYears[0]}–${activeYears.at(-1)}), peaking in ${peakEra} with ${plays} total plays.`;
   } else if (isCurrentRotation) {
     memoryNote = firstYear < refYear
       ? `In your current rotation (${byYear[refYear] || recent60d} plays in ${refYear}; first heard in ${firstEra}).`

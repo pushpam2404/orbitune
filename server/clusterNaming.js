@@ -32,7 +32,7 @@ export const titleCase = (s) => CASE_FIXES.reduce((t, [re, rep]) => t.replace(re
 /** "Psychedelic Rock" + "Indie Rock" → "Psychedelic & Indie Rock"; otherwise "A & B". */
 function joinGenres(a, b) {
   const wa = a.split(' '), wb = b.split(' ');
-  if (wa.length > 1 && wb.length > 1 && wa[wa.length - 1] === wb[wb.length - 1]) {
+  if (wa.length > 1 && wb.length > 1 && wa.at(-1) === wb.at(-1)) {
     return `${wa.slice(0, -1).join(' ')} & ${b}`;
   }
   return `${a} & ${b}`;

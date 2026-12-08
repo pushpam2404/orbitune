@@ -48,7 +48,7 @@ function seriate(suns, affinity) {
   const remaining = suns.slice().sort((a, b) => b.plays - a.plays);
   const order = [remaining.shift()];
   while (remaining.length) {
-    const last = order[order.length - 1];
+    const last = order.at(-1);
     let bestIdx = 0;
     let best = -1;
     remaining.forEach((s, i) => {

@@ -30,7 +30,7 @@ const rnd = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
 const pick = (arr, weights) => {
   let r = rnd() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < arr.length; i++) {if ((r -= weights[i]) <= 0) {return arr[i];}}
-  return arr[arr.length - 1];
+  return arr.at(-1);
 };
 
 const PER_TAG = 35;
