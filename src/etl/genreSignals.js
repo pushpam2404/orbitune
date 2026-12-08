@@ -78,6 +78,12 @@ function seededRandom(seed) {
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
 
+const sparseVecCosine = (a, b) => {
+  let s = 0;
+  a.forEach((w, g) => { const x = b.get(g); if (x) { s += w * x; } });
+  return s;
+};
+
 /**
  * @param {Map<string, string[]>} rawTagsById  artist id → raw tags (any source)
  * @param {{ aliases: Record<string, string> } | null} vocabulary  from /api/genre-vocabulary
@@ -130,11 +136,7 @@ export function selectGenreTags(rawTagsById, vocabulary) {
     v.forEach((w, g) => v.set(g, w / norm));
     vec.set(id, v);
   });
-  const cos = (a, b) => {
-    let s = 0;
-    a.forEach((w, g) => { const x = b.get(g); if (x) {s += w * x;} });
-    return s;
-  };
+  const cos = sparseVecCosine;
   const meanPairSimilarity = (ids, random) => {
     const usable = ids.filter(id => vec.has(id));
     if (usable.length < 2) { return null; }

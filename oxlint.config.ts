@@ -8,7 +8,6 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
   rules: {
-    'unicorn/consistent-function-scoping': 'off',
     'unicorn/numeric-separators-style': 'off',
     'unicorn/prefer-at': 'off',
     'unicorn/prefer-dom-node-append': 'off',

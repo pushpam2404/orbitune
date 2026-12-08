@@ -8,8 +8,9 @@ test('cluster colours are valid hex and none of the first 24 repeat', () => {
   assert.equal(new Set(colors).size, colors.length);
 });
 
+const rgb = (hex) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+
 test('neighbouring clusters get clearly different colours', () => {
-  const rgb = (hex) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   for (let i = 0; i < 12; i++) {
     const a = rgb(getDistinctClusterColor(i));
     const b = rgb(getDistinctClusterColor(i + 1));

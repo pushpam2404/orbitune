@@ -349,6 +349,18 @@ function sparseCosine(a, b) {
   return s;
 }
 
+const pairKey = (x, y) => (x < y ? `${x}|${y}` : `${y}|${x}`);
+
+const bestTargetCluster = (c, sums, sizes) => {
+  let best = -1, bestLink = 0;
+  sizes.forEach((sz, d) => {
+    if (d === c) { return; }
+    const l = (sums.get(`${c}|${d}`) || 0) / (sizes.get(c) * sz);
+    if (l > bestLink) { bestLink = l; best = d; }
+  });
+  return best;
+};
+
 export function clusterArtists(artists, collabs, together = new Map(), { nameable = null } = {}) {
   const byId = new Map(artists.map(a => [a.id, a]));
   // Dynamic cluster ceiling scaled to artist count:
@@ -363,7 +375,6 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
     buildTagVectors(artists);
   }
   const sparseDot = sparseCosine;
-  const pairKey = (x, y) => (x < y ? `${x}|${y}` : `${y}|${x}`);
 
   const musicalSim = (a, b) => {
     let w = 0;
@@ -472,15 +483,6 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
     lbl.forEach(c => { if (c >= 0) {sizes.set(c, (sizes.get(c) || 0) + 1);} });
     return sizes;
   };
-  const bestTarget = (c, sums, sizes) => {
-    let best = -1, bestLink = 0;
-    sizes.forEach((sz, d) => {
-      if (d === c) { return; }
-      const l = (sums.get(`${c}|${d}`) || 0) / (sizes.get(c) * sz);
-      if (l > bestLink) { bestLink = l; best = d; }
-    });
-    return best;
-  };
 
   // Dissolve or merge splinter clusters (< minClusterSize). Setting isolated splinters
   // to -1 turns them into orphans so co-listening (`togetherScore`) places them into
@@ -497,13 +499,13 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
     if (!small.length) { break; }
     const relabel = new Map();
     small.forEach(([c]) => {
-      relabel.set(c, bestTarget(c, sums, sizes));
+      relabel.set(c, bestTargetCluster(c, sums, sizes));
     });
     label.forEach((c, i) => { if (relabel.has(c)) {label[i] = relabel.get(c);} });
   }
   for (let sizes = sizesOf(); sizes.size > maxClusters; sizes = sizesOf()) {
     const [smallest] = [...sizes].sort((x, y) => x[1] - y[1])[0];
-    const target = bestTarget(smallest, interSums(), sizes);
+    const target = bestTargetCluster(smallest, interSums(), sizes);
     label.forEach((c, i) => { if (c === smallest) {label[i] = target;} });
   }
 
@@ -598,12 +600,12 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
   // Members of a group without it join the genre group they're most similar to
   // (sessions, collaborations, shared tags), or wait under Genre Unknown.
   const genreKnown = (id) => byId.get(id).genres?.length > 0;
+  const groupWeight = (list) => list.reduce((sum, id) => sum + (byId.get(id).score || 1), 0);
   // Share is weighted by listening: genres are looked up most-played first, so early
   // on a group's big artists have genres while its long tail is still pending.
   const isGenreGroup = (ids) => {
     const known = ids.filter(genreKnown);
-    const weight = (list) => list.reduce((sum, id) => sum + (byId.get(id).score || 1), 0);
-    return known.length >= Math.min(2, ids.length) && weight(known) >= weight(ids) * MIN_GENRE_SHARE;
+    return known.length >= Math.min(2, ids.length) && groupWeight(known) >= groupWeight(ids) * MIN_GENRE_SHARE;
   };
   const groupOf = new Map();
   groups.forEach((ids, c) => { if (isGenreGroup(ids)) {ids.forEach(id => groupOf.set(id, c));} });

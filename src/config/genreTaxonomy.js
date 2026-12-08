@@ -10,6 +10,8 @@ function linearToSrgb(c) {
   return clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
 }
 
+const toByte = (v) => Math.round(linearToSrgb(v) * 255).toString(16).padStart(2, '0');
+
 /**
  * Converts OKLCH (L in 0..1, C >= 0, H in degrees) to a gamut-clamped #RRGGBB hex string.
  */
@@ -52,7 +54,6 @@ function oklchToHex(L, C, H) {
     }
   }
 
-  const toByte = (v) => Math.round(linearToSrgb(v) * 255).toString(16).padStart(2, '0');
   return `#${toByte(bestR)}${toByte(bestG)}${toByte(bestB)}`.toUpperCase();
 }
 

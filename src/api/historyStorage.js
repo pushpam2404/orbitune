@@ -271,6 +271,11 @@ export function exportUniverseSnapshotJson(dataset, artistMeta = {}, historySumm
   triggerDownload(blob, `orbitune-universe-${dateStr}.json`);
 }
 
+const csvCell = (v) => {
+  const s = String(v ?? '');
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
 /**
  * Exports a comprehensive CSV spreadsheet of every artist and song in the universe,
  * including cluster, total plays, minutes listened, first & last heard dates,
@@ -289,10 +294,7 @@ export function exportListeningHistoryCsv(dataset) {
   const sortedYears = (allYears.size ? [...allYears] : ['2020', '2021', '2022', '2023', '2024', '2025', '2026'])
     .sort((a, b) => a.localeCompare(b));
 
-  const esc = (v) => {
-    const s = String(v ?? '');
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
+  const esc = csvCell;
 
   const headers = [
     'Type',

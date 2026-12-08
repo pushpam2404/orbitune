@@ -60,6 +60,15 @@ function seriate(suns, affinity) {
   return order;
 }
 
+const sunPairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+// Effective collision radius includes the planet's visual radius + its moon orbit shell + breathing room.
+function effectiveCollisionRadius(a, checkTracksArray = false) {
+  const planetRadius = a.radius || a.baseRadius || 1.2;
+  const hasMoons = ((checkTracksArray ? (a.trackCount || a.tracks?.length) : a.trackCount) || 0) > 0;
+  return planetRadius + (hasMoons ? 2.4 : 0.8);
+}
+
 /**
  * Resolves all planet-to-planet overlaps inside and across clusters.
  * Guarantees a minimum clearance of (rA + rB + moonOrbitAllowance + padding).
@@ -68,26 +77,18 @@ function resolveArtistCollisions(artists, iterations = 18) {
   const n = artists.length;
   if (n < 2) { return; }
 
-  // Effective collision radius includes the planet's visual radius + its moon orbit shell + breathing room
-  const getEffectiveRadius = (a) => {
-    const planetRadius = a.radius || a.baseRadius || 1.2;
-    const hasMoons = (a.trackCount || a.tracks?.length || 0) > 0;
-    const moonClearance = hasMoons ? 2.4 : 0.8;
-    return planetRadius + moonClearance;
-  };
-
   for (let iter = 0; iter < iterations; iter++) {
     let moved = false;
 
     for (let i = 0; i < n; i++) {
       const a = artists[i];
       if (!a?.position) { continue; }
-      const rA = getEffectiveRadius(a);
+      const rA = effectiveCollisionRadius(a, true);
 
       for (let j = i + 1; j < n; j++) {
         const b = artists[j];
         if (!b?.position) { continue; }
-        const rB = getEffectiveRadius(b);
+        const rB = effectiveCollisionRadius(b, true);
         const minDist = rA + rB;
 
         let dx = b.position.x - a.position.x;
@@ -153,18 +154,12 @@ function resolveClusterArtistOverlaps(list, coreRadius, offsetProp = 'localClust
   const diff = new THREE.Vector3();
   const iters = n > 400 ? 18 : 26;
 
-  const getEffR = (a) => {
-    const r = a.radius || a.baseRadius || 1.2;
-    const hasMoons = (a.trackCount || 0) > 0;
-    return r + (hasMoons ? 2.4 : 0.8);
-  };
-
   for (let iter = 0; iter < iters; iter++) {
     let moved = false;
     for (let i = 0; i < n; i++) {
       const a = list[i];
       const posA = a[offsetProp];
-      const rA = getEffR(a);
+      const rA = effectiveCollisionRadius(a);
 
       // Keep outside the Genre Sun's inner core
       const minSunDist = coreRadius + (a.baseRadius || 1.6) + 1.8;
@@ -178,7 +173,7 @@ function resolveClusterArtistOverlaps(list, coreRadius, offsetProp = 'localClust
       for (let j = i + 1; j < n; j++) {
         const b = list[j];
         const posB = b[offsetProp];
-        const rB = getEffR(b);
+        const rB = effectiveCollisionRadius(b);
         const minDist = rA + rB;
 
         const dx = posB.x - posA.x;
@@ -341,7 +336,6 @@ export class GalaxyLayoutEngine {
       }
     });
 
-    const sunPairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
     const sharedCount = new Map();
     bridges.forEach(a => {
       const k = sunPairKey(a.primarySunId, a.secondarySunId);

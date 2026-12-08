@@ -15,12 +15,13 @@ const vocabulary = await getGenreVocabulary();
 const truthFile = path.join(here, '.cache/truth.json');
 const truth = fs.existsSync(truthFile) ? JSON.parse(fs.readFileSync(truthFile)) : {};
 
+const choose2 = (x) => x * (x - 1) / 2;
+
 // Agreement with the chart each artist came from: purity and Adjusted Rand Index.
 function score(listener, artists) {
   const t = truth[listener] || {};
   const rows = artists.filter(a => t[a.name] && a.genres[0]).map(a => [a.genres[0], t[a.name]]);
   if (rows.length < 2) { return null; }
-  const choose2 = (x) => x * (x - 1) / 2;
   const cont = new Map(), byC = new Map(), byT = new Map();
   rows.forEach(([c, k]) => {
     cont.set(c + '|' + k, (cont.get(c + '|' + k) || 0) + 1);

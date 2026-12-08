@@ -9,6 +9,13 @@ const REPLAY_STEP_MS = 2400;
 
 const $ = (id) => document.getElementById(id);
 
+const createLensPill = ({ id, label }) => {
+  const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'lens-pill', textContent: label });
+  btn.dataset.lens = id;
+  attachPressFeedback(btn);
+  return btn;
+};
+
 export function createLensBar(state, cb, { onApplied }) {
   let replayTimer = null;
 
@@ -53,14 +60,8 @@ export function createLensBar(state, cb, { onApplied }) {
   function renderLensBar(enabled = true) {
     const lenses = enabled ? availableLenses(state.nodes) : [];
     const scroll = $('lens-bar').querySelector('.lens-scroll');
-    const pill = ({ id, label }) => {
-      const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'lens-pill', textContent: label });
-      btn.dataset.lens = id;
-      attachPressFeedback(btn);
-      return btn;
-    };
     const firstEra = lenses.findIndex(l => l.id.startsWith('era_') || l.id.startsWith('early_'));
-    const pills = [pill({ id: 'all', label: 'All time' }), ...lenses.map(pill)];
+    const pills = [createLensPill({ id: 'all', label: 'All time' }), ...lenses.map(createLensPill)];
     if (firstEra > 0) {
       const divider = Object.assign(document.createElement('span'), { className: 'lens-divider' });
       divider.setAttribute('aria-hidden', 'true');
