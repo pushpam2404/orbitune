@@ -273,7 +273,7 @@ export function exportUniverseSnapshotJson(dataset, artistMeta = {}, historySumm
 
 const csvCell = (v) => {
   const s = String(v ?? '');
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 
 /**

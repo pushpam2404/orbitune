@@ -110,8 +110,8 @@ export async function fetchMusicBrainzArtistMeta(spotifyIds) {
   }
 }
 
-const squashName = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
-const quoteLucene = (s) => `"${String(s).replace(/["\\]/g, ' ').trim()}"`;
+const squashName = (s) => String(s || '').toLowerCase().normalize('NFKD').replaceAll(/[^a-z0-9]/g, '');
+const quoteLucene = (s) => `"${String(s).replaceAll(/["\\]/g, ' ').trim()}"`;
 
 /**
  * For artists without a Spotify id (history imports): find them on MusicBrainz through

@@ -46,7 +46,7 @@ function getLastfmConfigWarning() {
 const MIN_TRACK_TAGS = 1;
 
 /** "Song (feat. X) - Remastered 2011" → "Song" */
-const cleanTrackName = (t) => t.replace(/\s*[([].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').trim();
+const cleanTrackName = (t) => t.replaceAll(/\s*[([].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').trim();
 
 async function lastfmTags(method, params, artistName) {
   const key = (process.env.LASTFM_API_KEY || '').trim();

@@ -27,7 +27,7 @@ async function fetchWikidata() {
   const pairs = [];
   for (const row of rows) {
     // CSV: g,label,alias (fields may be quoted)
-    const cols = row.match(/("([^"]|"")*"|[^,]*)(,|$)/g)?.map(c => c.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"')) || [];
+    const cols = row.match(/("([^"]|"")*"|[^,]*)(,|$)/g)?.map(c => c.replace(/,$/, '').replaceAll(/^"|"$/g, '').replaceAll('""', '"')) || [];
     const [, label, alias] = cols;
     if (!label) { continue; }
     pairs.push([label, label]);

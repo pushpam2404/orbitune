@@ -4,7 +4,7 @@
  * src/etl/genreSignals.js (curated catalogue, languages, places, coherence).
  */
 
-const squash = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+const squash = (s) => s.toLowerCase().replaceAll(/[^a-z0-9]/g, '');
 
 /**
  * @param {Array<{name: string, count: number}>} tags  community tags with weights

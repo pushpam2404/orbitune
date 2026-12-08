@@ -78,9 +78,9 @@ export const UNCLASSIFIED_FAMILY = { id: 'unclassified', label: 'Genre Unknown',
 export function normalizeGenre(raw) {
   const g = String(raw)
     .toLowerCase()
-    .replace(/[-_]/g, ' ')
+    .replaceAll(/[-_]/g, ' ')
     .replace(/\s+music$/, '')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/\s+/g, ' ')
     .trim();
   return g;
 }

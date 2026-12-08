@@ -27,7 +27,7 @@ const SECOND_GENRE_RATIO = 0.55;
 
 // Letter-case conventions only (how genre names are written), not genre knowledge.
 const CASE_FIXES = [[/\bR&b\b/g, 'R&B'], [/\bEdm\b/g, 'EDM'], [/\bUk\b/g, 'UK'], [/\bUs\b/g, 'US'], [/\bLo-fi\b/gi, 'Lo-Fi'], [/\bK-pop\b/gi, 'K-Pop'], [/\bJ-pop\b/gi, 'J-Pop'], [/\bJ-rock\b/gi, 'J-Rock'], [/\bDnb\b/g, 'DnB'], [/\bIdm\b/g, 'IDM']];
-export const titleCase = (s) => CASE_FIXES.reduce((t, [re, rep]) => t.replace(re, rep), String(s).replace(/(^|[\s(/-])([a-z])/g, (m, p, c) => p + c.toUpperCase()));
+export const titleCase = (s) => CASE_FIXES.reduce((t, [re, rep]) => t.replace(re, rep), String(s).replaceAll(/(^|[\s(/-])([a-z])/g, (m, p, c) => p + c.toUpperCase()));
 
 /** "Psychedelic Rock" + "Indie Rock" → "Psychedelic & Indie Rock"; otherwise "A & B". */
 function joinGenres(a, b) {

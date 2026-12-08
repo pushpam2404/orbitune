@@ -1,6 +1,6 @@
 /** Escapes text before it goes into an innerHTML template. */
 export const escapeHtml = (s) =>
-  String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  String(s ?? '').replaceAll(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** Colours reach style attributes, so only plain hex values are allowed through. */
 export const safeColor = (c, fallback = '#888888') =>

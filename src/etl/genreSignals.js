@@ -21,8 +21,8 @@ export const squashTag = (t) => String(t || '')
   .toLowerCase()
   .normalize('NFKD')
   .replace(/\s+music$/, '')
-  .replace(/&/g, 'n')
-  .replace(/[^a-z0-9]/g, '');
+  .replaceAll('&', 'n')
+  .replaceAll(/[^a-z0-9]/g, '');
 
 let countryIndex = null;
 /** squashed country name → English country name, from Intl (no list of our own). */

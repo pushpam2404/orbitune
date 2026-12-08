@@ -7,9 +7,6 @@ export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
-  rules: {
-    'unicorn/prefer-string-replace-all': 'off'
-  },
   overrides: [
     {
       files: [

@@ -16,16 +16,16 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export function cleanTrackTitle(name) {
   return String(name || '')
     .toLowerCase()
-    .replace(/\s*[([].*?[)\]]/g, '')
+    .replaceAll(/\s*[([].*?[)\]]/g, '')
     .replace(/\s+-\s+.*$/, '')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replaceAll(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }
 
 export function normalizeArtistKey(name) {
   return String(name || '')
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replaceAll(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }
 
@@ -39,7 +39,7 @@ export function makeHistoryId(prefix, key) {
     h1 = Math.imul(h1 ^ c, 16_777_619);
     h2 = Math.imul(h2 ^ c, 2_166_136_261);
   }
-  const slug = s.replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 20);
+  const slug = s.replaceAll(/[^a-z0-9]+/g, '_').replaceAll(/^_|_$/g, '').slice(0, 20);
   return `hist_${prefix}_${slug}_${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36).slice(0, 4)}`;
 }
 
