@@ -343,7 +343,7 @@ export class Hud {
       dialog.showModal();
       animateDialogIn(dialog);
     });
-    closeBtn.addEventListener('click', closeDialog);
+    closeBtn.addEventListener('click', () => { void closeDialog(); });
     dialog.addEventListener('click', (e) => {
       if (e.target === dialog) { void closeDialog(); }
     });
@@ -353,17 +353,19 @@ export class Hud {
       this.settings.syncHistoryToggleUI();
       this.updateHistoryDialogStatus();
     });
-    spotifyOnlyBtn?.addEventListener('click', async () => {
+    spotifyOnlyBtn?.addEventListener('click', () => {
       this.cb.onToggleHistorySongs?.(false);
       this.settings.syncHistoryToggleUI();
       this.updateHistoryDialogStatus();
-      await closeDialog();
+      void closeDialog();
     });
-    removeHistoryBtn?.addEventListener('click', async () => {
-      await this.cb.onRemoveHistory?.();
-      this.settings.syncHistoryToggleUI();
-      this.updateHistoryDialogStatus();
-      await closeDialog();
+    removeHistoryBtn?.addEventListener('click', () => {
+      void (async () => {
+        await this.cb.onRemoveHistory?.();
+        this.settings.syncHistoryToggleUI();
+        this.updateHistoryDialogStatus();
+        await closeDialog();
+      })();
     });
 
     folderBtn.addEventListener('click', () => folderInput.click());
@@ -424,12 +426,12 @@ export class Hud {
       }, () => resolve([]));
       next();
     });
-    dropzone.addEventListener('drop', async (e) => {
+    dropzone.addEventListener('drop', (e) => {
       const dt = e.dataTransfer;
       // Entries must be taken synchronously; the DataTransfer is emptied after the first await.
       const entries = Array.from(dt?.items || []).map(item => item.webkitGetAsEntry?.()).filter(Boolean);
       if (entries.some(en => en.isDirectory)) {
-        void handleFiles((await Promise.all(entries.map(readEntry))).flat());
+        void Promise.all(entries.map(readEntry)).then((nested) => handleFiles(nested.flat()));
       } else if (dt?.files?.length) {
         void handleFiles(dt.files);
       }
@@ -563,7 +565,7 @@ export class Hud {
   /* ---------- Spotify ---------- */
 
   initSpotifyButton() {
-    $('spotify-btn').addEventListener('click', async () => {
+    $('spotify-btn').addEventListener('click', () => {
       const status = this.authStatus || {};
       if (!status.configured) {
         $('setup-redirect-uri').textContent = status.redirectUri || `${location.origin}/api/auth/callback`;
@@ -575,9 +577,10 @@ export class Hud {
         return;
       }
       if (confirm('Disconnect Spotify from Orbitune on this browser?')) {
-        await logout().catch(() => {});
-        this.setAuthStatus({ ...status, loggedIn: false, missingScopes: [] });
-        this.cb.onDisconnected();
+        void logout().catch(() => {}).then(() => {
+          this.setAuthStatus({ ...status, loggedIn: false, missingScopes: [] });
+          this.cb.onDisconnected();
+        });
       }
     });
   }
