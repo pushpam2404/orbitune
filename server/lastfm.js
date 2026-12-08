@@ -124,12 +124,12 @@ export async function fetchLastfmTags(artists, budgetMs) {
         viaById.set(a.id, via);
         looked++;
         if (via === 'track') { viaTrack++; }
-      } catch (err) {
-        if (err.rateLimited) {
+      } catch (error) {
+        if (error.rateLimited) {
           rateLimited = true;
-        } else if (err.invalidKey) {
-          invalidKeyError = err.message;
-          console.warn('[lastfm]', err.message);
+        } else if (error.invalidKey) {
+          invalidKeyError = error.message;
+          console.warn('[lastfm]', error.message);
         }
       }
       const wait = MIN_INTERVAL_PER_WORKER_MS - (Date.now() - started);

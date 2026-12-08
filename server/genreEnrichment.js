@@ -69,8 +69,8 @@ async function queryWikidata(spotifyIds) {
         let rows;
         try {
           rows = await sparql(buildQuery(chunk, path), controller.signal);
-        } catch (err) {
-          failed.push(`${field}: ${err.name === 'AbortError' ? 'timed out' : err.message}`);
+        } catch (error) {
+          failed.push(`${field}: ${error.name === 'AbortError' ? 'timed out' : error.message}`);
           continue;
         }
         rows.forEach(row => {

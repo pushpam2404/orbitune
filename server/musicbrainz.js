@@ -103,8 +103,8 @@ export async function fetchMusicBrainzArtistMeta(spotifyIds) {
       if (meta) { metaById.set(id, meta); }
     });
     return { metaById };
-  } catch (err) {
-    return { metaById, error: err.name === 'AbortError' ? 'MusicBrainz timed out' : err.message };
+  } catch (error) {
+    return { metaById, error: error.name === 'AbortError' ? 'MusicBrainz timed out' : error.message };
   } finally {
     clearTimeout(timer);
   }
@@ -153,7 +153,7 @@ export async function searchMusicBrainzByTrack(artists, budgetMs) {
       metaById.set(id, { mbid: m.id, country, area: m.area?.name || null, tags: usefulTags(m.tags, m.name, { max: 8 }) });
     });
     return { metaById, looked, searched };
-  } catch (err) {
-    return { metaById: new Map(), looked, searched, error: `MusicBrainz song search failed (${err.message})` };
+  } catch (error) {
+    return { metaById: new Map(), looked, searched, error: `MusicBrainz song search failed (${error.message})` };
   }
 }

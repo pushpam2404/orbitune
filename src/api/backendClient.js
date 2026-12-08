@@ -53,8 +53,8 @@ async function loadGenreVocabulary() {
     const fresh = await requestJson('/api/genre-vocabulary');
     setJson(VOCAB_KEY, fresh); // if storage is full, use it this once
     return fresh;
-  } catch (err) {
-    console.warn('Genre vocabulary request failed:', err.message);
+  } catch (error) {
+    console.warn('Genre vocabulary request failed:', error.message);
     return stored?.aliases ? stored : null;
   }
 }
@@ -154,9 +154,9 @@ async function buildBrowserHistoryUniverse(
           }
         }
         if (res?.diagnostics?.warnings?.length) { diagnostics.warnings.push(...res.diagnostics.warnings); }
-      } catch (err) {
-        if (!historySummary?.validPlays) { throw err; }
-        diagnostics.warnings.push(`Live Spotify fetch unavailable (${err.message}); showing your streaming history universe.`);
+      } catch (error) {
+        if (!historySummary?.validPlays) { throw error; }
+        diagnostics.warnings.push(`Live Spotify fetch unavailable (${error.message}); showing your streaming history universe.`);
       }
     }
   }
@@ -193,9 +193,9 @@ async function buildBrowserHistoryUniverse(
           mergedKnown[a.id] = entry;
         }
       });
-    } catch (err) {
+    } catch (error) {
       // Offline or rate-limited; continue with cached genres + co-listening clustering
-      console.warn('Artist enrichment failed:', err.message);
+      console.warn('Artist enrichment failed:', error.message);
     }
   }
 

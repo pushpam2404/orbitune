@@ -385,8 +385,8 @@ export class Hud {
         setTimeout(() => {
           if (dialog.open) { dialog.close(); }
         }, 550);
-      } catch (err) {
-        this.setHistoryFeedback(err.message || 'Failed to import files.', true);
+      } catch (error) {
+        this.setHistoryFeedback(error.message || 'Failed to import files.', true);
       }
     };
 

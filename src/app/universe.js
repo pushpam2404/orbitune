@@ -170,16 +170,16 @@ export async function loadLive(app, {
     } else {
       hud.updateEnrichmentStatus({ waitingCount: 0, readyOnReloadCount: 0 });
     }
-  } catch (err) {
-    console.error('Failed to load universe:', err);
+  } catch (error) {
+    console.error('Failed to load universe:', error);
     // A background refine that fails keeps the map you're looking at.
     if (refine && !AppState.isDemo) { return; }
     loadDemo(app);
-    if (err.status === 401) {
+    if (error.status === 401) {
       app.authStatus = { ...app.authStatus, loggedIn: false };
       hud.setAuthStatus(app.authStatus);
     }
-    hud.setNotice(err.message, err.status === 401 || err.status === 429 ? null : { label: 'Try again', run: () => loadLive(app, { historySummary, useLocalHistory, spotifyApiOnly }) });
+    hud.setNotice(error.message, error.status === 401 || error.status === 429 ? null : { label: 'Try again', run: () => loadLive(app, { historySummary, useLocalHistory, spotifyApiOnly }) });
   } finally {
     hud.setLoading(false);
   }

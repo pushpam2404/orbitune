@@ -57,8 +57,8 @@ async function startUniverse(app) {
 async function startApp() {
   try {
     await initApp();
-  } catch (err) {
-    console.error('Orbitune failed to start:', err);
+  } catch (error) {
+    console.error('Orbitune failed to start:', error);
   }
 }
 

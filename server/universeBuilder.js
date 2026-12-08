@@ -53,9 +53,9 @@ async function fetchAllPages(api, path, cap) {
 async function optionalSource(diagnostics, label, fn) {
   try {
     return await fn();
-  } catch (err) {
-    const hint = err.status === 403 || err.status === 401 ? ' Reconnect Spotify to grant access.' : '';
-    diagnostics.warnings.push(`Could not load ${label} (${err.status || ''} ${err.message}).${hint}`);
+  } catch (error) {
+    const hint = error.status === 403 || error.status === 401 ? ' Reconnect Spotify to grant access.' : '';
+    diagnostics.warnings.push(`Could not load ${label} (${error.status || ''} ${error.message}).${hint}`);
     return [];
   }
 }
@@ -110,9 +110,9 @@ export async function buildUniverseDataset(
       saved = live.saved;
       connectedSpotify = live.connectedSpotify;
       diagnostics.warnings.push(...live.diagnostics.warnings);
-    } catch (err) {
-      if (!historySummary?.validPlays && !signalsOnly) { throw err; }
-      diagnostics.warnings.push(`Live Spotify fetch unavailable (${err.message}); showing your streaming history universe.`);
+    } catch (error) {
+      if (!historySummary?.validPlays && !signalsOnly) { throw error; }
+      diagnostics.warnings.push(`Live Spotify fetch unavailable (${error.message}); showing your streaming history universe.`);
     }
   }
 

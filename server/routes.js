@@ -60,9 +60,9 @@ apiRouter.get('/auth/callback', async (req, res) => {
   try {
     saveSession(req, res, await exchangeCode(String(code), getRedirectUri(req)));
     res.redirect('/');
-  } catch (err) {
-    console.error('[auth] token exchange failed:', err.message);
-    res.redirect('/?auth_error=' + encodeURIComponent(`Token exchange failed: ${err.message}`));
+  } catch (error_) {
+    console.error('[auth] token exchange failed:', error_.message);
+    res.redirect('/?auth_error=' + encodeURIComponent(`Token exchange failed: ${error_.message}`));
   }
 });
 
@@ -126,28 +126,28 @@ async function universeHandler(req, res) {
       console.log('[universe]', JSON.stringify(result.diagnostics));
     }
     res.json(result);
-  } catch (err) {
-    console.error('[universe] failed:', err.status, err.endpoint, err.message);
-    if (err instanceof SpotifyError) {
-      if (err.status === 400 && err.endpoint === '/api/token') {
+  } catch (error) {
+    console.error('[universe] failed:', error.status, error.endpoint, error.message);
+    if (error instanceof SpotifyError) {
+      if (error.status === 400 && error.endpoint === '/api/token') {
         destroySession(req, res);
         return res.status(401).json({ error: 'Spotify session expired. Please reconnect.' });
       }
-      if (err.status === 403) {
+      if (error.status === 403) {
         return res.status(403).json({
           error: 'Spotify refused access (403). In Development Mode, your Spotify account must be added under ' +
             'User Management in the developer dashboard, and the app owner needs an active Premium subscription.'
         });
       }
-      if (err.status === 429) {
-        const min = Math.max(1, Math.ceil((err.retryAfterSec || 60) / 60));
+      if (error.status === 429) {
+        const min = Math.max(1, Math.ceil((error.retryAfterSec || 60) / 60));
         const wait = min >= 90 ? `about ${Math.round(min / 60)} hours` : `about ${min} minute${min === 1 ? '' : 's'}`;
-        console.error('[universe] rate limited, Retry-After', err.retryAfterSec, 's');
+        console.error('[universe] rate limited, Retry-After', error.retryAfterSec, 's');
         return res.status(429).json({
           error: `Spotify is limiting requests from Orbitune for now. Your map will load again in ${wait}; reloading before then makes the wait longer.`
         });
       }
-      return res.status(502).json({ error: `Spotify API error ${err.status} on ${err.endpoint}: ${err.message}` });
+      return res.status(502).json({ error: `Spotify API error ${error.status} on ${error.endpoint}: ${error.message}` });
     }
     res.status(500).json({ error: 'Failed to build universe.' });
   }

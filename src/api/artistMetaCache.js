@@ -50,7 +50,7 @@ export function saveArtistMeta(newEntries) {
       for (let i = 0; i < dropCount; i++) { delete all[sortedKeys[i]]; }
       if (!setJson(STORAGE_KEY, all)) { console.warn('[artistMetaCache] save failed after pruning'); }
     }
-  } catch (err) {
-    console.warn('[artistMetaCache] save failed:', err);
+  } catch (error) {
+    console.warn('[artistMetaCache] save failed:', error);
   }
 }

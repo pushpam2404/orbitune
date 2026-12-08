@@ -79,8 +79,8 @@ export async function enrichInBackground(app, unenrichedArtists) {
         readyOnReloadCount: newlyResolvedForReloadCount,
         onApply: applyResolvedNow
       });
-    } catch (err) {
-      console.warn('Background genre lookup stopped:', err);
+    } catch (error) {
+      console.warn('Background genre lookup stopped:', error);
       break;
     }
   }

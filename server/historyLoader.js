@@ -84,8 +84,8 @@ export function getLocalHistorySummary() {
         for (let i = 0; i < raw.length; i++) { allEvents.push(raw[i]); }
         loadedFiles.push(f.name);
       }
-    } catch (err) {
-      console.warn(`[historyLoader] Failed to parse ${f.name}:`, err.message);
+    } catch (error) {
+      console.warn(`[historyLoader] Failed to parse ${f.name}:`, error.message);
     }
   }
 
