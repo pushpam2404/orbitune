@@ -3,9 +3,9 @@
 // Uses the native DecompressionStream, so there's no dependency. Handles stored and deflated
 // entries, which is all Spotify (and Windows' "Send to compressed folder") produces.
 
-const EOCD_SIG = 0x06054b50;
-const CENTRAL_SIG = 0x02014b50;
-const LOCAL_SIG = 0x04034b50;
+const EOCD_SIG = 0x06_05_4b_50;
+const CENTRAL_SIG = 0x02_01_4b_50;
+const LOCAL_SIG = 0x04_03_4b_50;
 
 export const isZipFile = (file) => /\.zip$/i.test(file?.name || '');
 
@@ -15,7 +15,7 @@ export const isZipFile = (file) => /\.zip$/i.test(file?.name || '');
  */
 export async function extractZipEntries(zipFile, keep = () => true) {
   // The end-of-central-directory record sits in the last 22 bytes + up to 64 KB of comment.
-  const tailSize = Math.min(zipFile.size, 22 + 0xffff);
+  const tailSize = Math.min(zipFile.size, 22 + 0xff_ff);
   const tail = new DataView(await zipFile.slice(zipFile.size - tailSize).arrayBuffer());
   let eocd = -1;
   for (let i = tail.byteLength - 22; i >= 0; i--) {
@@ -26,7 +26,7 @@ export async function extractZipEntries(zipFile, keep = () => true) {
   const entryCount = tail.getUint16(eocd + 10, true);
   const dirSize = tail.getUint32(eocd + 12, true);
   const dirOffset = tail.getUint32(eocd + 16, true);
-  if (dirOffset === 0xffffffff || entryCount === 0xffff) {
+  if (dirOffset === 0xff_ff_ff_ff || entryCount === 0xff_ff) {
     throw new Error(`${zipFile.name} is too large to read here. Unzip it and choose the folder instead.`);
   }
 

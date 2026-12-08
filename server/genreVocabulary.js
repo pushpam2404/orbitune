@@ -21,7 +21,7 @@ let inFlight = null;
 
 async function fetchWikidata() {
   const url = `https://query.wikidata.org/sparql?${new URLSearchParams({ query: WIKIDATA_QUERY })}`;
-  const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'text/csv' }, signal: AbortSignal.timeout(45000) });
+  const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'text/csv' }, signal: AbortSignal.timeout(45_000) });
   if (!res.ok) { throw new Error(`Wikidata HTTP ${res.status}`); }
   const rows = (await res.text()).split('\n').slice(1);
   const pairs = [];
@@ -37,7 +37,7 @@ async function fetchWikidata() {
 }
 
 async function fetchMusicBrainz() {
-  const res = await fetch('https://musicbrainz.org/ws/2/genre/all?fmt=txt', { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(20000) });
+  const res = await fetch('https://musicbrainz.org/ws/2/genre/all?fmt=txt', { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(20_000) });
   if (!res.ok) { throw new Error(`MusicBrainz HTTP ${res.status}`); }
   return (await res.text()).split('\n').map(s => s.trim()).filter(Boolean).map(g => [g, g]);
 }

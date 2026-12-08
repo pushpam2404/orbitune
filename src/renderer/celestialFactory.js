@@ -502,7 +502,7 @@ export class CelestialFactory {
 
     const pulseMesh = new THREE.InstancedMesh(
       new THREE.SphereGeometry(0.28, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: 0xff_ff_ff, transparent: true, opacity: 0.85, depthWrite: false }),
       Math.max(1, pulseEdges.length)
     );
     pulseMesh.count = pulseEdges.length;

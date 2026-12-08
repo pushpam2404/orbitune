@@ -7,7 +7,7 @@
  * retained so every artist and song in the records is represented in the universe.
  */
 
-const MIN_MS_FULL_STREAM = 30000; // 30s standard threshold for a full play
+const MIN_MS_FULL_STREAM = 30_000; // 30s standard threshold for a full play
 const SESSION_GAP_MS = 45 * 60 * 1000; // 45 minutes session window
 const SESSION_WINDOW = 6;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -31,13 +31,13 @@ export function normalizeArtistKey(name) {
 
 /** Deterministic synthetic ID for history items not present in live OAuth top charts. */
 export function makeHistoryId(prefix, key) {
-  let h1 = 2166136261;
-  let h2 = 16777619;
+  let h1 = 2_166_136_261;
+  let h2 = 16_777_619;
   const s = String(key);
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 16777619);
-    h2 = Math.imul(h2 ^ c, 2166136261);
+    h1 = Math.imul(h1 ^ c, 16_777_619);
+    h2 = Math.imul(h2 ^ c, 2_166_136_261);
   }
   const slug = s.replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 20);
   return `hist_${prefix}_${slug}_${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36).slice(0, 4)}`;
@@ -225,7 +225,7 @@ function computeTemporalProfile(entry, refTs, kind = 'track') {
   return {
     plays,
     fullPlays,
-    minutes: Math.max(1, Math.round(totalMs / 60000)),
+    minutes: Math.max(1, Math.round(totalMs / 60_000)),
     firstPlayed: new Date(firstTs).toISOString().slice(0, 10),
     lastPlayed: new Date(lastTs).toISOString().slice(0, 10),
     firstTs,
@@ -485,7 +485,7 @@ export function parseStreamingEvents(rawEvents) {
     if (w) { finalPairsMap.set(k, w); }
   });
   for (const [k, w] of sortedPairs) {
-    if (finalPairsMap.size >= 65000) { break; }
+    if (finalPairsMap.size >= 65_000) { break; }
     finalPairsMap.set(k, w);
   }
 
@@ -497,8 +497,8 @@ export function parseStreamingEvents(rawEvents) {
     totalEvents: rawEvents.length,
     validPlays: fullPlayCount || validEvents.length,
     totalMs,
-    totalMinutes: Math.round(totalMs / 60000),
-    totalHours: Number((totalMs / 3600000).toFixed(1)),
+    totalMinutes: Math.round(totalMs / 60_000),
+    totalHours: Number((totalMs / 3_600_000).toFixed(1)),
     firstDate: new Date(minTs).toISOString().slice(0, 10),
     lastDate: new Date(maxTs).toISOString().slice(0, 10),
     refTs,

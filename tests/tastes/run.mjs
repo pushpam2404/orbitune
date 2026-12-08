@@ -50,7 +50,7 @@ for (const f of files) {
   const summary = parseStreamingEvents(JSON.parse(fs.readFileSync(path.join(CACHE, f))));
   const pending = assemble(summary).diagnostics.pendingArtists || [];
   for (let i = 0; i < pending.length; i += 40) {
-    const r = await enrichArtists(pending.slice(i, i + 40), 15000);
+    const r = await enrichArtists(pending.slice(i, i + 40), 15_000);
     r.meta.forEach((m, id) => { if (r.done.has(id)) {meta[id] = toCacheEntry(m);} });
     fs.writeFileSync(metaFile, JSON.stringify(meta));
   }

@@ -17,12 +17,12 @@ import * as THREE from 'three';
 import { LAYOUT_CONFIG } from '../config/constants.js';
 
 function hash01(str) {
-  let h = 2166136261;
+  let h = 2_166_136_261;
   for (let i = 0; i < str.length; i++) {
     h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
+    h = Math.imul(h, 16_777_619);
   }
-  return (h >>> 0) / 4294967295;
+  return (h >>> 0) / 4_294_967_295;
 }
 
 /** Evenly spread unit vectors; consecutive indices are spatial neighbours. */

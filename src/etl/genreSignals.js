@@ -75,7 +75,7 @@ const SAMPLE_PAIRS = 300;
 
 function seededRandom(seed) {
   let s = seed >>> 0 || 1;
-  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+  return () => (s = (s * 16_807) % 2_147_483_647) / 2_147_483_647;
 }
 
 const sparseVecCosine = (a, b) => {
@@ -154,7 +154,7 @@ export function selectGenreTags(rawTagsById, vocabulary) {
     }
     return count ? sum / count : null;
   };
-  const random = seededRandom(12345);
+  const random = seededRandom(12_345);
   const background = meanPairSimilarity([...vec.keys()], random) ?? 0;
 
   const accepted = new Set();

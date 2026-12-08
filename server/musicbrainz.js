@@ -9,7 +9,7 @@ import { usefulTags } from './tagFilter.js';
 
 const MB_BASE = 'https://musicbrainz.org/ws/2';
 const USER_AGENT = 'Orbitune/1.0 ( https://orbitune-music.vercel.app )';
-const TIMEOUT_MS = 30000;
+const TIMEOUT_MS = 30_000;
 // MusicBrainz accepts up to 100 URL resources per lookup.
 const CHUNK_SIZE = 100;
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;

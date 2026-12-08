@@ -7,7 +7,7 @@
 
 const WIKIDATA_SPARQL = 'https://query.wikidata.org/sparql';
 const USER_AGENT = 'Orbitune/1.0 (https://orbitune-music.vercel.app)';
-const TIMEOUT_MS = 25000;
+const TIMEOUT_MS = 25_000;
 // Ids per SPARQL query; large VALUES blocks get slow.
 const CHUNK_SIZE = 250;
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;

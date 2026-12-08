@@ -4,7 +4,7 @@ import { cleanTrackTitle, extractFeaturedArtists, parseStreamingEvents } from '.
 
 const play = (over = {}) => ({
   ts: '2025-03-01T10:00:00Z',
-  ms_played: 200000,
+  ms_played: 200_000,
   master_metadata_album_artist_name: 'Justice',
   master_metadata_track_name: 'D.A.N.C.E.',
   ...over
@@ -40,13 +40,13 @@ test('parseStreamingEvents drops duplicates and rows without artist, track or a 
 });
 
 test('parseStreamingEvents survives a non-string timestamp instead of throwing', () => {
-  assert.doesNotThrow(() => parseStreamingEvents([play({ ts: 1740823200000 })]));
-  assert.equal(parseStreamingEvents([play({ ts: 1740823200000 })]).validPlays, 0);
+  assert.doesNotThrow(() => parseStreamingEvents([play({ ts: 1_740_823_200_000 })]));
+  assert.equal(parseStreamingEvents([play({ ts: 1_740_823_200_000 })]).validPlays, 0);
 });
 
 test('parseStreamingEvents reads the older StreamingHistory_music field names', () => {
   const summary = parseStreamingEvents([
-    { endTime: '2024-05-04 21:15', artistName: 'Bonobo', trackName: 'Kerala', msPlayed: 180000 }
+    { endTime: '2024-05-04 21:15', artistName: 'Bonobo', trackName: 'Kerala', msPlayed: 180_000 }
   ]);
   assert.equal(summary.validPlays, 1);
   assert.equal(summary.artists[0].name, 'Bonobo');

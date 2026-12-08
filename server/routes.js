@@ -85,7 +85,7 @@ const enrichLimiter = rateLimit({
   message: { error: 'Too many genre lookups from this connection. They resume in a few minutes.' }
 });
 const ENRICH_BATCH_MAX = 50;
-const ENRICH_BUDGET_MS = 15000;
+const ENRICH_BUDGET_MS = 15_000;
 apiRouter.post('/enrich', enrichLimiter, express.json({ limit: '500kb' }), async (req, res) => {
   const hasLocalHistory = getLocalHistoryStatus().available;
   if (!getSession(req) && !hasLocalHistory && !req.body?.allowHistoryEnrich) {

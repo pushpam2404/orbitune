@@ -21,7 +21,7 @@ const MAX_SAVED_TRACKS = 5000;
 const PAGE_CONCURRENCY = 4;
 
 // Time budget for Last.fm's per-artist lookups on one load (they run alongside the others).
-const METADATA_BUDGET_MS = 22000;
+const METADATA_BUDGET_MS = 22_000;
 // Unknown artists looked up during the initial load; the rest happen automatically in the background (/api/enrich).
 const INITIAL_ENRICH_LIMIT = 300;
 

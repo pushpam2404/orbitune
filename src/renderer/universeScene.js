@@ -14,7 +14,7 @@ export function webglAvailable() {
 export function createUniverseScene(canvasContainer) {
   // 1. Scene
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x040409, 0.0006);
+  scene.fog = new THREE.FogExp2(0x04_04_09, 0.0006);
 
   // 2. Camera
   const camera = new THREE.PerspectiveCamera(
@@ -77,10 +77,10 @@ export function createUniverseScene(canvasContainer) {
   controls.autoRotateSpeed = 0.35;
 
   // 5. Ambient & Directional Lighting
-  const ambientLight = new THREE.AmbientLight(0x222238, 1.2);
+  const ambientLight = new THREE.AmbientLight(0x22_22_38, 1.2);
   scene.add(ambientLight);
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+  const keyLight = new THREE.DirectionalLight(0xff_ff_ff, 1.4);
   keyLight.position.set(120, 150, 100);
   scene.add(keyLight);
 

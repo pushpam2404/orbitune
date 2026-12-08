@@ -26,7 +26,7 @@ async function lastfm(method, params) {
 }
 
 let seed = 42;
-const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const rnd = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
 const pick = (arr, weights) => {
   let r = rnd() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < arr.length; i++) {if ((r -= weights[i]) <= 0) {return arr[i];}}
@@ -61,7 +61,7 @@ for (const [name, tags] of Object.entries(personas)) {
       if (!pool?.length) { continue; }
       const a = pick(pool, pool.map((_, i) => 1 / Math.pow(i + 1, 0.9)));
       const track = pick(a.tracks, a.tracks.map((_, i) => 1 / (i + 1)));
-      const ms = rnd() < 0.15 ? Math.floor(rnd() * 25000) : 90000 + Math.floor(rnd() * 150000);
+      const ms = rnd() < 0.15 ? Math.floor(rnd() * 25_000) : 90_000 + Math.floor(rnd() * 150_000);
       t += ms + 2000;
       events.push({ ts: new Date(t).toISOString().replace(/\.\d+Z$/, 'Z'), ms_played: ms, master_metadata_track_name: track, master_metadata_album_artist_name: a.artist, spotify_track_uri: null });
     }

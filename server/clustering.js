@@ -32,10 +32,10 @@ const BRIDGE_RATIO = 0.65;
 function mulberry32(seed) {
   return () => {
     seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
+    seed = (seed + 0x6d_2b_79_f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   };
 }
 
@@ -61,7 +61,7 @@ const MAX_MEMBER_OUTLIER = 2.1;
 
 function pairHash(i, j) {
   const a = Math.min(i, j), b = Math.max(i, j);
-  return Math.imul(a * 73856093 ^ b * 19349663, 2654435761) >>> 0;
+  return Math.imul(a * 73_856_093 ^ b * 19_349_663, 2_654_435_761) >>> 0;
 }
 
 function compactClusters(points, labels) {
@@ -424,7 +424,7 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
       if (list.length <= MAX_CANDIDATE_DF) {
         for (let q = 0; q < list.length && cand.length < MAX_CANDIDATES; q++) { add(list[q]); }
       } else {
-        const start = (i * 2654435761) % list.length;
+        const start = (i * 2_654_435_761) % list.length;
         for (let q = 0; q < COMMON_TAG_SLICE && cand.length < MAX_CANDIDATES; q++) { add(list[(start + q) % list.length]); }
       }
     }
