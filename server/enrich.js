@@ -122,7 +122,9 @@ export async function enrichArtists(artists, budgetMs) {
     // u: the genres rest only on Last.fm's shared artist page (no Wikidata genres, no
     // match through the artist's own song), so they may describe a same-name artist.
     const unverified = lf.viaById.get(a.id) === 'artist' && lfTags.length > 0 && !w.genres.length && !matchedBySong;
-    meta.set(a.id, { g: genres, c: activeCountries, ...(unverified ? { u: 1 } : {}) });
+    const entry = { g: genres, c: activeCountries };
+    if (unverified) { entry.u = 1; }
+    meta.set(a.id, entry);
     // Complete unless Last.fm still owes us a lookup, or the song search never got to this artist.
     const waitingForSongSearch = weakIds.has(a.id) &&!byTrack.searched.has(a.id) && !m.tags.length && !w.genres.length && !(lf.tagsById.get(a.id) || []).length;
     if (!(lastfmOn && !lf.tagsById.has(a.id)) && !waitingForSongSearch) { done.add(a.id); }
@@ -137,4 +139,9 @@ export async function enrichArtists(artists, budgetMs) {
 }
 
 /** Browser cache entry for a finished lookup. */
-export const toCacheEntry = ({ g, c, u }) => ({ g, c, t: Date.now(), ...(u ? { u } : {}), ...(isLastfmConfigured() ? { l: LASTFM_METHOD_VERSION } : {}) });
+export const toCacheEntry = ({ g, c, u }) => {
+  const entry = { g, c, t: Date.now() };
+  if (u) { entry.u = u; }
+  if (isLastfmConfigured()) { entry.l = LASTFM_METHOD_VERSION; }
+  return entry;
+};

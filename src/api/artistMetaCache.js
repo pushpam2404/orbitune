@@ -28,13 +28,14 @@ export function saveArtistMeta(newEntries) {
     const all = loadArtistMeta();
     for (const [id, val] of Object.entries(newEntries)) {
       if (val && typeof val === 'object') {
-        all[id] = {
+        const entry = {
           g: Array.isArray(val.g) ? val.g : [],
           c: Array.isArray(val.c) ? val.c : [],
-          t: Number(val.t) || Date.now(),
-          ...(val.l ? { l: Number(val.l) } : {}),
-          ...(val.u ? { u: 1 } : {})
+          t: Number(val.t) || Date.now()
         };
+        if (val.l) { entry.l = Number(val.l); }
+        if (val.u) { entry.u = 1; }
+        all[id] = entry;
       }
     }
     if (!setJson(STORAGE_KEY, all)) {

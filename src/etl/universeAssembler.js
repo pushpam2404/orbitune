@@ -172,12 +172,9 @@ export function mergeSignalsAndRank({
             mergedArtists.push(ra);
           }
         });
-        tracksById.set(id, {
-          ...cur,
-          ...(cur.album ? {} : t),
-          id,
-          artists: mergedArtists
-        });
+        tracksById.set(id, cur.album
+          ? { ...cur, id, artists: mergedArtists }
+          : { ...cur, ...t, id, artists: mergedArtists });
       }
     }
     if (isFromSpotifyApi) {
@@ -359,7 +356,11 @@ export function assembleUniverseFromSignals(
     knownMeta = {},
     enriched = { meta: new Map(), done: new Set(), warnings: [], stats: null },
     isFreshMetaFn = isFreshClientMeta,
-    toCacheEntryFn = ({ g, c, u }) => ({ g, c, t: Date.now(), ...(u ? { u } : {}) }),
+    toCacheEntryFn = ({ g, c, u }) => {
+      const entry = { g, c, t: Date.now() };
+      if (u) { entry.u = u; }
+      return entry;
+    },
     // Genre catalogue from /api/genre-vocabulary (Wikidata + MusicBrainz); null = unreachable.
     vocabulary = null,
     diagnostics = { warnings: [] }

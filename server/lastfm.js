@@ -91,7 +91,9 @@ export async function fetchLastfmTags(artists, budgetMs) {
     console.warn(`[lastfm] ${warning}`);
   }
   if (!isLastfmConfigured() || artists.length === 0) {
-    return { tagsById, viaById, looked: 0, viaTrack: 0, skipped: artists.length, ...(warning ? { error: warning } : {}) };
+    const out = { tagsById, viaById, looked: 0, viaTrack: 0, skipped: artists.length };
+    if (warning) { out.error = warning; }
+    return out;
   }
 
   const now = Date.now();
@@ -138,7 +140,9 @@ export async function fetchLastfmTags(artists, budgetMs) {
 
   const skipped = queue.length - looked;
   const errorMsg = invalidKeyError || (rateLimited ? 'Last.fm rate limit reached' : undefined);
-  return { tagsById, viaById, looked, viaTrack, skipped, ...(errorMsg ? { error: errorMsg } : {}) };
+  const out = { tagsById, viaById, looked, viaTrack, skipped };
+  if (errorMsg) { out.error = errorMsg; }
+  return out;
 }
 
 /**
