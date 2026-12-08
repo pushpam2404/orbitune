@@ -1,7 +1,7 @@
 // Rebuilds ground truth for the generated listeners: which Last.fm tag chart each
 // artist came from (first chart wins). Writes .cache/truth.json.
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 const here = import.meta.dirname;
 process.loadEnvFile(path.join(here, '../../.env'));
 const personas = JSON.parse(fs.readFileSync(path.join(here, 'personas.json')));

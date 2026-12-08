@@ -1,8 +1,8 @@
 // Builds Spotify-format streaming histories for very different listeners from
 // Last.fm's public charts (real artists and songs; generated plays and sessions).
 // Usage: node tests/tastes/generate.mjs   (needs LASTFM_API_KEY in .env)
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 
 const here = import.meta.dirname;
 process.loadEnvFile(path.join(here, '../../.env'));
