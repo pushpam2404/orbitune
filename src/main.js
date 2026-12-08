@@ -22,7 +22,7 @@ import { GalaxyLayoutEngine } from './physics/galaxyLayout.js';
 import { CameraFlightController } from './renderer/cameraController.js';
 import { LabelProjector } from './renderer/labelProjector.js';
 import { Hud, yearRange } from './ui/hud.js';
-import { DetailPanel } from './ui/detailPanel.js';
+import { DetailPanel, plural } from './ui/detailPanel.js';
 
 const AppState = {
   isDemo: true,
@@ -48,7 +48,6 @@ const AUTO_REFINE_IDLE_MS = 4000;
 const MORPH_SECONDS = 2.4;
 const TRAIL_FADE_MS = 2500;
 const MAX_TRAILS = 400;
-const plural = (n, one, many = `${one}s`) => `${Number(n || 0).toLocaleString()} ${n === 1 ? one : many}`;
 
 async function initApp() {
   if (!webglAvailable()) {
@@ -504,9 +503,7 @@ async function initApp() {
     });
 
     if (factory.trackMesh) factory.trackMesh.visible = AppState.layers.tracks;
-    if (factory.trackDimMesh) factory.trackDimMesh.visible = AppState.layers.tracks && Boolean(AppState.selectedNode || (AppState.activeLens && AppState.activeLens !== 'all'));
     if (factory.artistMesh) factory.artistMesh.visible = factory.artistDecor.visible = AppState.layers.artists;
-    if (factory.artistDimMesh) factory.artistDimMesh.visible = AppState.layers.artists && Boolean(AppState.selectedNode || (AppState.activeLens && AppState.activeLens !== 'all'));
     if (edgeGroup) edgeGroup.visible = AppState.layers.edges;
     factory.focusKey = null;
     hud.renderClusters(suns);

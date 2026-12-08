@@ -58,7 +58,7 @@ export function exchangeCode(code, redirectUri) {
   return tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: redirectUri });
 }
 
-const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+import { setTimeout as sleep } from 'node:timers/promises';
 
 /**
  * Returns an API client bound to one user session. onTokensRefreshed(session) is

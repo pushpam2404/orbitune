@@ -25,7 +25,7 @@ const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MIN_TAG_WEIGHT = 8;
 
 const cache = new Map();
-const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+import { setTimeout as sleep } from 'node:timers/promises';
 
 let warnedInvalidKey = false;
 

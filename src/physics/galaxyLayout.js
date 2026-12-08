@@ -544,11 +544,15 @@ export class GalaxyLayoutEngine {
       if (n.meshGroup) n.meshGroup.position.copy(n.position);
     }
 
+    // Built on first use only: the per-artist sun is cached on the node afterwards.
+    let sunIndex = null;
+    const findSun = (id) => (sunIndex ||= new Map(nodes.filter(x => x.type === 'genre').map(x => [x.id, x]))).get(id);
+
     for (const n of nodes) {
       if (n.type !== 'artist' || !n.layoutPos) continue;
       if (n.isBridge) {
-        const sunA = n._sunA || (n._sunA = nodes.find(x => x.id === n.primarySunId));
-        const sunB = n._sunB || (n._sunB = nodes.find(x => x.id === n.secondarySunId));
+        const sunA = n._sunA || (n._sunA = findSun(n.primarySunId));
+        const sunB = n._sunB || (n._sunB = findSun(n.secondarySunId));
         if (sunA && sunB) {
           n.position.lerpVectors(sunA.position, sunB.position, n.bridgeLerp ?? 0.5);
           if (n.bridgeOffsetFromMid) n.position.add(n.bridgeOffsetFromMid);
@@ -556,7 +560,7 @@ export class GalaxyLayoutEngine {
           n.position.copy(n.layoutPos[mode] || n.layoutPos.clusters).multiplyScalar(spread);
         }
       } else {
-        const sun = n._sun || (n._sun = nodes.find(x => x.id === n.primarySunId));
+        const sun = n._sun || (n._sun = findSun(n.primarySunId));
         if (sun && n.localClusterOffset) {
           const planetSpread = Math.max(1.0, scale);
           n.position.copy(sun.position).addScaledVector(n.localClusterOffset, planetSpread);

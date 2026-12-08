@@ -34,7 +34,7 @@ function buildQuery(spotifyIds, path) {
 } GROUP BY ?sid`;
 }
 
-const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+import { setTimeout as sleep } from 'node:timers/promises';
 
 async function sparql(query, signal, attempt = 0) {
   const res = await fetch(WIKIDATA_SPARQL, {

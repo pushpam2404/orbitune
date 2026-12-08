@@ -66,6 +66,8 @@ export async function enrichArtists(artists, budgetMs) {
   // them on MusicBrainz through one of their songs, for their own tags and country.
   const weak = artists.filter(a => !/^[0-9A-Za-z]{22}$/.test(a.id) && a.track &&
     (!(lf.tagsById.get(a.id) || []).length || lf.viaById.get(a.id) === 'artist'));
+  const weakIds = new Set(weak.map(a => a.id));
+  const artistById = new Map(artists.map(a => [a.id, a]));
   const byTrack = weak.length
     ? await searchMusicBrainzByTrack(weak, Math.max(0, budgetMs - (Date.now() - started)))
     : { metaById: new Map(), looked: 0, searched: new Set() };
@@ -76,7 +78,7 @@ export async function enrichArtists(artists, budgetMs) {
   const namesakePage = new Set();
   await Promise.all([...byTrack.metaById].map(async ([id, m]) => {
     if (lf.viaById.get(id) !== 'artist' || !(lf.tagsById.get(id) || []).length) return;
-    const pageMbid = await lastfmArtistMbid(artists.find(a => a.id === id).name);
+    const pageMbid = await lastfmArtistMbid(artistById.get(id).name);
     if (pageMbid && pageMbid !== m.mbid) namesakePage.add(id);
   }));
 
@@ -123,7 +125,7 @@ export async function enrichArtists(artists, budgetMs) {
     const unverified = lf.viaById.get(a.id) === 'artist' && lfTags.length > 0 && !w.genres.length && !matchedBySong;
     meta.set(a.id, { g: genres, c: activeCountries, ...(unverified ? { u: 1 } : {}) });
     // Complete unless Last.fm still owes us a lookup, or the song search never got to this artist.
-    const waitingForSongSearch = weak.includes(a) && !byTrack.searched.has(a.id) && !m.tags.length && !w.genres.length && !(lf.tagsById.get(a.id) || []).length;
+    const waitingForSongSearch = weakIds.has(a.id) &&!byTrack.searched.has(a.id) && !m.tags.length && !w.genres.length && !(lf.tagsById.get(a.id) || []).length;
     if (!(lastfmOn && !lf.tagsById.has(a.id)) && !waitingForSongSearch) done.add(a.id);
   });
 

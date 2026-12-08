@@ -197,7 +197,6 @@ export class CelestialFactory {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 
     this.artistMesh = mesh;
-    this.artistDimMesh = null;
     this.artistNodes = artistNodes;
     this.artistInfo = geometry.getAttribute('aInfo');
     this.artistDecor = decor;
@@ -264,7 +263,6 @@ export class CelestialFactory {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 
     this.trackMesh = mesh;
-    this.trackDimMesh = null;
     this.trackNodes = trackNodes;
     this.trackInfo = geometry.getAttribute('aMoonInfo');
     this.scene.add(mesh);
@@ -468,7 +466,7 @@ export class CelestialFactory {
       this.scene.remove(this.artistDecor);
       this.artistDecor.children.forEach(d => { d.geometry?.dispose(); d.material.dispose(); });
     }
-    this.trackMesh = this.trackDimMesh = this.artistMesh = this.artistDimMesh = this.edgeLines = this.pulseMesh = this.artistDecor = null;
+    this.trackMesh = this.artistMesh = this.edgeLines = this.pulseMesh = this.artistDecor = null;
     this.trackNodes = [];
     this.artistNodes = [];
   }
@@ -726,12 +724,13 @@ export class CelestialFactory {
         this.clearFocusHighlights();
         const inClusterSet = new Set([activeNode.id]);
         activeNode.neighbors?.forEach(id => inClusterSet.add(id));
+        const trackById = new Map((this.trackNodes || []).map(t => [t.id, t]));
         nodes.forEach(n => {
           if (n.type === 'artist' && n.genres?.includes(activeNode.id)) {
             inClusterSet.add(n.id);
             // Only add tracks whose primary artist is in this cluster so we don't pull in foreign cluster tracks
             n.neighbors?.forEach(id => {
-              const child = this.trackNodes?.find(t => t.id === id);
+              const child = trackById.get(id);
               if (child && child.artistId === n.id) inClusterSet.add(id);
             });
           }

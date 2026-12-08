@@ -17,7 +17,7 @@ const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
 const cache = new Map();
-const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+import { setTimeout as sleep } from 'node:timers/promises';
 
 async function mbGet(path, params, signal, attempt = 0) {
   const url = `${MB_BASE}${path}?${params}`;

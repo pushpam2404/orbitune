@@ -26,7 +26,7 @@ function el(tag, props = {}, children = []) {
   return node;
 }
 
-const plural = (n, one, many = `${one}s`) => `${Number(n || 0).toLocaleString()} ${n === 1 ? one : many}`;
+export const plural = (n, one, many = `${one}s`) => `${Number(n || 0).toLocaleString()} ${n === 1 ? one : many}`;
 
 function formatDuration(ms) {
   if (!ms) return '';
