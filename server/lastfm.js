@@ -56,11 +56,11 @@ async function lastfmTags(method, params, artistName) {
   try {
     const res = await fetch(`${API}?${query}`, { signal: controller.signal, headers: { 'User-Agent': 'Orbitune/1.0' } });
     const json = await res.json().catch(() => ({}));
-    if (json.error === 29) {throw Object.assign(new Error('rate limited'), { rateLimited: true });}
+    if (json.error === 29) { throw Object.assign(new Error('rate limited'), { rateLimited: true }); }
     if (json.error === 10 || json.error === 4) {
       throw Object.assign(new Error(`Invalid Last.fm API key (${json.message || 'error 10'}). Please obtain a 32-character key at https://www.last.fm/api/account/create`), { invalidKey: true });
     }
-    if (json.error) {return [];}
+    if (json.error) { return []; }
     const tags = (json.toptags?.tag || []).map(t => ({ name: t.name, count: Number(t.count) }));
     return usefulTags(tags, artistName, { max: 10, minCount: MIN_TAG_WEIGHT });
   } finally {
@@ -72,7 +72,7 @@ async function lastfmTags(method, params, artistName) {
 async function topTags({ name, track }) {
   if (track) {
     const trackTags = await lastfmTags('track.gettoptags', { artist: name, track: cleanTrackName(track) }, name);
-    if (trackTags.length >= MIN_TRACK_TAGS) {return { tags: trackTags, via: 'track' };}
+    if (trackTags.length >= MIN_TRACK_TAGS) { return { tags: trackTags, via: 'track' }; }
   }
   return { tags: await lastfmTags('artist.gettoptags', { artist: name }, name), via: 'artist' };
 }
@@ -102,7 +102,7 @@ export async function fetchLastfmTags(artists, budgetMs) {
       tagsById.set(a.id, hit.tags);
       viaById.set(a.id, hit.via);
     }
-    else {queue.push(a);}
+    else { queue.push(a); }
   });
 
   const deadline = now + budgetMs;
@@ -121,7 +121,7 @@ export async function fetchLastfmTags(artists, budgetMs) {
         tagsById.set(a.id, tags);
         viaById.set(a.id, via);
         looked++;
-        if (via === 'track') {viaTrack++;}
+        if (via === 'track') { viaTrack++; }
       } catch (err) {
         if (err.rateLimited) {
           rateLimited = true;
@@ -131,7 +131,7 @@ export async function fetchLastfmTags(artists, budgetMs) {
         }
       }
       const wait = MIN_INTERVAL_PER_WORKER_MS - (Date.now() - started);
-      if (wait > 0) {await sleep(wait);}
+      if (wait > 0) { await sleep(wait); }
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
@@ -147,7 +147,7 @@ export async function fetchLastfmTags(artists, budgetMs) {
  */
 export async function lastfmArtistMbid(name) {
   const key = (process.env.LASTFM_API_KEY || '').trim();
-  if (!isLastfmConfigured()) {return null;}
+  if (!isLastfmConfigured()) { return null; }
   const query = new URLSearchParams({ method: 'artist.getinfo', api_key: key, format: 'json', autocorrect: '1', artist: name });
   try {
     const res = await fetch(`${API}?${query}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), headers: { 'User-Agent': 'Orbitune/1.0' } });

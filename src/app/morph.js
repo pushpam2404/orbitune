@@ -16,10 +16,10 @@ export function startMorph(app, previous, previousCluster) {
   const { state: AppState, layout } = app;
   const v = new THREE.Vector3();
   AppState.nodes.forEach(n => {
-    if (n.type === 'artist') {n.morphFrom = previous.get(n.id) || null;}
+    if (n.type === 'artist') { n.morphFrom = previous.get(n.id) || null; }
   });
   AppState.nodes.forEach(n => {
-    if (n.type !== 'genre') {return;}
+    if (n.type !== 'genre') { return; }
     if (previous.has(n.id)) { n.morphFrom = previous.get(n.id); return; }
     let count = 0;
     v.set(0, 0, 0);
@@ -35,7 +35,7 @@ export function startMorph(app, previous, previousCluster) {
   const landed = new Map();
   AppState.nodes.forEach(n => {
     const from = n.type === 'artist' && previousCluster.get(n.id);
-    if (!from) {return;}
+    if (!from) { return; }
     const counts = landed.get(from) || new Map();
     counts.set(clusterName(n), (counts.get(clusterName(n)) || 0) + 1);
     landed.set(from, counts);
@@ -69,7 +69,7 @@ export function showTrails(app, movers) {
     app.trails.material.dispose();
     app.trails = null;
   }
-  if (!movers.length) {return;}
+  if (!movers.length) { return; }
   const positions = new Float32Array(movers.length * 6);
   const colors = new Float32Array(movers.length * 6);
   const color = new THREE.Color();
@@ -90,14 +90,14 @@ export function showTrails(app, movers) {
 
 export function updateTrails(app, now) {
   const { layout } = app;
-  if (!app.trails) {return;}
+  if (!app.trails) { return; }
   const { movers } = app.trails.userData;
   const pos = app.trails.geometry.attributes.position;
   movers.forEach((n, i) => pos.setXYZ(i * 2 + 1, n.position.x, n.position.y, n.position.z));
   pos.needsUpdate = true;
-  if (layout.morphT < 1) {return;}
+  if (layout.morphT < 1) { return; }
   app.trails.userData.fadeStart ??= now;
   const left = 1 - (now - app.trails.userData.fadeStart) / TRAIL_FADE_MS;
-  if (left <= 0) {showTrails(app, []);}
-  else {app.trails.material.opacity = 0.9 * left;}
+  if (left <= 0) { showTrails(app, []); }
+  else { app.trails.material.opacity = 0.9 * left; }
 }

@@ -87,12 +87,12 @@ export function describeClusters(clusters, uncharted, byId, n, nameable = null) 
     for (let i = 0; i < top.length; i++) {
       const g1 = titleCase(top[i].g);
       const partner = top.slice(i + 1).find(r => !overlaps(r.g, top[i].g) && r.score >= top[i].score * SECOND_GENRE_RATIO);
-      if (partner) {candidates.push(joinGenres(g1, titleCase(partner.g)));}
+      if (partner) { candidates.push(joinGenres(g1, titleCase(partner.g))); }
       candidates.push(g1);
     }
     for (let i = 0; i < ranked.length; i++) {
       for (let j = i + 1; j < ranked.length; j++) {
-        if (!overlaps(ranked[i].g, ranked[j].g)) {candidates.push(joinGenres(titleCase(ranked[i].g), titleCase(ranked[j].g)));}
+        if (!overlaps(ranked[i].g, ranked[j].g)) { candidates.push(joinGenres(titleCase(ranked[i].g), titleCase(ranked[j].g))); }
       }
     }
 
@@ -102,7 +102,7 @@ export function describeClusters(clusters, uncharted, byId, n, nameable = null) 
     // No genre name of its own: by genre it is the same group as the one holding its best name.
     const duplicateOf = free ? null : (usedNames.get(candidates[0]?.toLowerCase()) ?? described[0]?.id ?? null);
     const name = free || candidates[0] || null;
-    if (free) {usedNames.set(free.toLowerCase(), id);}
+    if (free) { usedNames.set(free.toLowerCase(), id); }
 
     described.push({
       id,

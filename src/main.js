@@ -26,7 +26,7 @@ async function initApp() {
 async function startUniverse(app) {
   const AppState = app.state;
   const authError = new URLSearchParams(window.location.search).get('auth_error');
-  if (authError) {window.history.replaceState({}, document.title, window.location.pathname);}
+  if (authError) { window.history.replaceState({}, document.title, window.location.pathname); }
 
   const [status, storedHistory, storedSnapshot] = await Promise.all([
     getAuthStatus(),
@@ -47,11 +47,11 @@ async function startUniverse(app) {
     await loadLive(app, { historySummary: storedHistory, useLocalHistory: true });
   } else {
     loadDemo(app);
-    if (authError) {app.hud.setNotice(`Spotify login didn’t complete: ${authError}`);}
+    if (authError) { app.hud.setNotice(`Spotify login didn’t complete: ${authError}`); }
   }
   applyUrl(app);
 
-  if (import.meta.env.DEV) {window.__orbitune = { loadDataset: (dataset, opts) => loadDataset(app, dataset, opts), AppState };}
+  if (import.meta.env.DEV) { window.__orbitune = { loadDataset: (dataset, opts) => loadDataset(app, dataset, opts), AppState }; }
 }
 
 window.addEventListener('DOMContentLoaded', () => {

@@ -23,14 +23,14 @@ const KNOWN_EMPTY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** True when the browser's cached entry can be used as-is. */
 export function isFreshMeta(m) {
-  if (!m || !Array.isArray(m.g)) {return false;}
+  if (!m || !Array.isArray(m.g)) { return false; }
   const age = Date.now() - (Number(m.t) || 0);
   const ttl = m.g.length ? KNOWN_META_TTL_MS : KNOWN_EMPTY_TTL_MS;
-  if (age >= ttl) {return false;}
+  if (age >= ttl) { return false; }
   // If entry already has known genres, it is valid and fresh!
-  if (m.g.length > 0) {return true;}
+  if (m.g.length > 0) { return true; }
   // If empty and Last.fm is configured, ensure it was checked with a supported Last.fm version
-  if (isLastfmConfigured() && Number(m.l || 0) < 3) {return false;}
+  if (isLastfmConfigured() && Number(m.l || 0) < 3) { return false; }
   return true;
 }
 
@@ -57,9 +57,9 @@ export async function enrichArtists(artists, budgetMs) {
       fetchLastfmTags(artists, Math.round(budgetMs * 0.6))
     ])
     : [noMeta, noMeta, { tagsById: new Map(), viaById: new Map(), looked: 0, viaTrack: 0, skipped: 0 }];
-  if (wd.error) {warnings.push(`Wikidata lookup failed (${wd.error}).`);}
-  if (mb.error) {warnings.push(`MusicBrainz lookup failed (${mb.error}).`);}
-  if (lf.error) {warnings.push(`${lf.error}; the rest will be looked up later.`);}
+  if (wd.error) { warnings.push(`Wikidata lookup failed (${wd.error}).`); }
+  if (mb.error) { warnings.push(`MusicBrainz lookup failed (${mb.error}).`); }
+  if (lf.error) { warnings.push(`${lf.error}; the rest will be looked up later.`); }
 
   // History-only artists (no Spotify id) whose Last.fm tags are missing or came from the shared artist page (Last.fm merges same-name artists there): find
   // them on MusicBrainz through one of their songs, for their own tags and country.
@@ -70,15 +70,15 @@ export async function enrichArtists(artists, budgetMs) {
   const byTrack = weak.length
     ? await searchMusicBrainzByTrack(weak, Math.max(0, budgetMs - (Date.now() - started)))
     : { metaById: new Map(), looked: 0, searched: new Set() };
-  if (byTrack.error) {warnings.push(byTrack.error);}
+  if (byTrack.error) { warnings.push(byTrack.error); }
 
   // Which artist is the Last.fm page actually about? If it links a different MusicBrainz
   // artist than the one found through the song, its tags belong to a namesake.
   const namesakePage = new Set();
   await Promise.all([...byTrack.metaById].map(async ([id, m]) => {
-    if (lf.viaById.get(id) !== 'artist' || !(lf.tagsById.get(id) || []).length) {return;}
+    if (lf.viaById.get(id) !== 'artist' || !(lf.tagsById.get(id) || []).length) { return; }
     const pageMbid = await lastfmArtistMbid(artistById.get(id).name);
-    if (pageMbid && pageMbid !== m.mbid) {namesakePage.add(id);}
+    if (pageMbid && pageMbid !== m.mbid) { namesakePage.add(id); }
   }));
 
   const lastfmOn = isLastfmConfigured();
@@ -92,7 +92,7 @@ export async function enrichArtists(artists, budgetMs) {
     const countries = m.country ? [m.country] : (w.countries.length ? w.countries : (m.area ? [m.area] : []));
     let lfTags = lf.tagsById.get(a.id) || [];
     // Found through their own song with real tags: the shared artist page isn't needed.
-    if (matchedBySong && m.tags.length && lf.viaById.get(a.id) === 'artist') {lfTags = [];}
+    if (matchedBySong && m.tags.length && lf.viaById.get(a.id) === 'artist') { lfTags = []; }
     if (namesakePage.has(a.id) && lfTags.length) {
       lfTags = [];
       rejectedSameName++;
@@ -110,7 +110,7 @@ export async function enrichArtists(artists, budgetMs) {
       if (isPurePlaceTag(t)) {
         if (!activeCountries.length) {
           const inferred = tagToCountry(t);
-          if (inferred && !activeCountries.includes(inferred)) {activeCountries.push(inferred);}
+          if (inferred && !activeCountries.includes(inferred)) { activeCountries.push(inferred); }
         }
       } else {
         musicalTags.push(t);
@@ -125,7 +125,7 @@ export async function enrichArtists(artists, budgetMs) {
     meta.set(a.id, { g: genres, c: activeCountries, ...(unverified ? { u: 1 } : {}) });
     // Complete unless Last.fm still owes us a lookup, or the song search never got to this artist.
     const waitingForSongSearch = weakIds.has(a.id) &&!byTrack.searched.has(a.id) && !m.tags.length && !w.genres.length && !(lf.tagsById.get(a.id) || []).length;
-    if (!(lastfmOn && !lf.tagsById.has(a.id)) && !waitingForSongSearch) {done.add(a.id);}
+    if (!(lastfmOn && !lf.tagsById.has(a.id)) && !waitingForSongSearch) { done.add(a.id); }
   });
 
   return {

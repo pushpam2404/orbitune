@@ -84,16 +84,16 @@ export class Hud {
 
     input.addEventListener('input', () => {
       const q = input.value.trim().toLowerCase();
-      if (!q) {return close();}
+      if (!q) { return close(); }
       results = this.state.nodes
         .filter(n => {
           // Hidden layers stay searchable; choosing a hidden node turns its layer back on.
-          if (n.name?.toLowerCase().includes(q)) {return true;}
-          if (n.connectedArtists?.[0]?.toLowerCase().includes(q)) {return true;}
-          if (n.history?.peakEra?.toLowerCase().includes(q)) {return true;}
-          if (n.history?.statusLabel?.toLowerCase().includes(q)) {return true;}
-          if (q === 'dormant' && n.history?.tags?.includes('dormant')) {return true;}
-          if ((q === 'past' || q === 'past fav' || q === 'favorite') && n.history?.tags?.includes('past_fav')) {return true;}
+          if (n.name?.toLowerCase().includes(q)) { return true; }
+          if (n.connectedArtists?.[0]?.toLowerCase().includes(q)) { return true; }
+          if (n.history?.peakEra?.toLowerCase().includes(q)) { return true; }
+          if (n.history?.statusLabel?.toLowerCase().includes(q)) { return true; }
+          if (q === 'dormant' && n.history?.tags?.includes('dormant')) { return true; }
+          if ((q === 'past' || q === 'past fav' || q === 'favorite') && n.history?.tags?.includes('past_fav')) { return true; }
           return false;
         })
         .sort((a, b) =>
@@ -154,10 +154,10 @@ export class Hud {
         input.blur();
         return;
       }
-      if (list.hidden) {return;}
+      if (list.hidden) { return; }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
-        if (!results.length) {return;}
+        if (!results.length) { return; }
         active = (active + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length;
         highlight();
       } else if (e.key === 'Enter' && results[active]) {
@@ -181,7 +181,7 @@ export class Hud {
     document.querySelectorAll('.panel-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         this.setSideTab(btn.dataset.tab);
-        if (this.isPhone() && !this.sheetOpen) {this.setSheet(true);}
+        if (this.isPhone() && !this.sheetOpen) { this.setSheet(true); }
       });
     });
 
@@ -190,14 +190,14 @@ export class Hud {
     let drag = null;
 
     handle.addEventListener('click', () => {
-      if (this.isPhone()) {this.setSheet(!this.sheetOpen);}
+      if (this.isPhone()) { this.setSheet(!this.sheetOpen); }
     });
 
     // Mobile sheet drag: never hijack taps on buttons/tabs; only capture after > 7px vertical drag
     panel.addEventListener('pointerdown', (e) => {
-      if (!this.isPhone()) {return;}
+      if (!this.isPhone()) { return; }
       const isInteractive = e.target.closest?.('button:not(#sheet-handle), a, input, .panel-tabs');
-      if (isInteractive && this.sheetOpen) {return;}
+      if (isInteractive && this.sheetOpen) { return; }
 
       const onHandleOrHeader = e.target === handle || handle.contains(e.target) || e.target.closest?.('.panel-header-row');
       const scrollEl = !$('detail-view').hidden ? $('detail-view') : $('cluster-view');
@@ -216,7 +216,7 @@ export class Hud {
     });
 
     panel.addEventListener('pointermove', (e) => {
-      if (!drag || e.pointerId !== drag.pointerId) {return;}
+      if (!drag || e.pointerId !== drag.pointerId) { return; }
       const dy = e.clientY - drag.startY;
 
       // If open and user is scrolling down the list (dy < 0) inside content, let native scroll work
@@ -230,7 +230,7 @@ export class Hud {
         try { panel.setPointerCapture(e.pointerId); } catch { /* ignore */ }
       }
 
-      if (!drag.captured) {return;}
+      if (!drag.captured) { return; }
       drag.moved = dy;
       const base = this.sheetOpen ? 0 : panel.offsetHeight - this.peekHeight();
       panel.style.transition = 'none';
@@ -238,7 +238,7 @@ export class Hud {
     });
 
     const endDrag = (e) => {
-      if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pointerId)) {return;}
+      if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pointerId)) { return; }
       const { moved, captured, onHandleOrHeader, isInteractive } = drag;
       drag = null;
       panel.style.transition = '';
@@ -276,8 +276,8 @@ export class Hud {
     $('memories-list').hidden = this.activeTab !== 'memories';
     $('songs-browser').hidden = this.activeTab !== 'songs';
 
-    if (this.activeTab === 'memories') {this.legend.renderMemoriesView();}
-    if (this.activeTab === 'songs') {this.legend.renderSongsBrowser();}
+    if (this.activeTab === 'memories') { this.legend.renderMemoriesView(); }
+    if (this.activeTab === 'songs') { this.legend.renderSongsBrowser(); }
   }
 
   isPhone() {
@@ -297,7 +297,7 @@ export class Hud {
   }
 
   sheetCover() {
-    if (!this.isPhone()) {return 0;}
+    if (!this.isPhone()) { return 0; }
     return this.sheetOpen ? $('side-panel').offsetHeight + 10 : this.peekHeight() + 10;
   }
 
@@ -310,7 +310,7 @@ export class Hud {
     document.body.classList.add('showing-details');
     $('detail-view').scrollTop = 0;
     transitionViews($('cluster-view'), $('detail-view'), 'forward');
-    if (this.isPhone()) {this.setSheet(true);}
+    if (this.isPhone()) { this.setSheet(true); }
   }
 
   /* ---------- History Import, Source Mode & Export Dialog ---------- */
@@ -345,7 +345,7 @@ export class Hud {
     });
     closeBtn.addEventListener('click', closeDialog);
     dialog.addEventListener('click', (e) => {
-      if (e.target === dialog) {closeDialog();}
+      if (e.target === dialog) { closeDialog(); }
     });
 
     mergedBtn?.addEventListener('click', () => {
@@ -374,14 +374,14 @@ export class Hud {
     });
 
     const handleFiles = async (fileList) => {
-      if (!fileList || !fileList.length) {return;}
+      if (!fileList || !fileList.length) { return; }
       this.setHistoryFeedback(`Reading ${fileList.length === 1 ? '1 file' : `${fileList.length} files`}…`, false);
       try {
         await this.cb.onImportFiles?.(fileList, (message) => this.setHistoryFeedback(message, false));
         this.updateHistoryDialogStatus();
         this.setHistoryFeedback('Imported and mapped.', false);
         setTimeout(() => {
-          if (dialog.open) {dialog.close();}
+          if (dialog.open) { dialog.close(); }
         }, 550);
       } catch (err) {
         this.setHistoryFeedback(err.message || 'Failed to import files.', true);
@@ -411,7 +411,7 @@ export class Hud {
     });
     // A dropped folder arrives as one entry, not its files, so walk directories ourselves.
     const readEntry = (entry) => new Promise((resolve) => {
-      if (entry.isFile) {return entry.file((f) => resolve([f]), () => resolve([]));}
+      if (entry.isFile) { return entry.file((f) => resolve([f]), () => resolve([])); }
       const reader = entry.createReader();
       const all = [];
       const next = () => reader.readEntries(async (batch) => {
@@ -553,8 +553,8 @@ export class Hud {
   }
 
   setLoading(loading, title = 'Charting your universe', body = 'Grouping every artist by sound.') {
-    if (title) {$('loading-title-text').textContent = title;}
-    if (body) {$('loading-body-text').textContent = body;}
+    if (title) { $('loading-title-text').textContent = title; }
+    if (body) { $('loading-body-text').textContent = body; }
     $('loading-overlay').hidden = !loading;
     document.body.classList.toggle('is-loading', loading);
     $('side-panel').setAttribute('aria-busy', String(Boolean(loading)));

@@ -34,7 +34,7 @@ export function isSpotifyConfigured() {
 
 /** e.g. https://orbitune-music.vercel.app/api/auth/callback or http://127.0.0.1:5173/api/auth/callback */
 export function getRedirectUri(req) {
-  if (config.redirectUriOverride) {return config.redirectUriOverride;}
+  if (config.redirectUriOverride) { return config.redirectUriOverride; }
   const proto = req.headers['x-forwarded-proto']?.split(',')[0] || req.protocol;
   const host = req.headers['x-forwarded-host'] || req.headers.host;
   return `${proto}://${host}/api/auth/callback`;

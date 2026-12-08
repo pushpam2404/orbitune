@@ -4,7 +4,7 @@ import { getDistinctClusterColor, normalizeGenre } from '../../src/config/genreT
 
 test('cluster colours are valid hex and none of the first 24 repeat', () => {
   const colors = Array.from({ length: 24 }, (_, i) => getDistinctClusterColor(i));
-  for (const c of colors) {assert.match(c, /^#[0-9a-f]{6}$/i);}
+  for (const c of colors) { assert.match(c, /^#[0-9a-f]{6}$/i); }
   assert.equal(new Set(colors).size, colors.length);
 });
 

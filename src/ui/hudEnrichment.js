@@ -5,7 +5,7 @@
  */
 export function updateEnrichmentStatus({ waitingCount = 0, readyOnReloadCount = 0, onApply = null } = {}) {
   const statusEl = document.getElementById('enrichment-status-banner');
-  if (!statusEl) {return;}
+  if (!statusEl) { return; }
 
   if (waitingCount === 0 && readyOnReloadCount === 0) {
     statusEl.hidden = true;

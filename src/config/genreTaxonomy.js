@@ -44,7 +44,7 @@ function oklchToHex(L, C, H) {
     const inGamut = r >= -1e-4 && r <= 1.0001 && g >= -1e-4 && g <= 1.0001 && b >= -1e-4 && b <= 1.0001;
     if (inGamut) {
       bestR = r; bestG = g; bestB = b;
-      if (iter === 0) {break;}
+      if (iter === 0) { break; }
       lo = mid;
     } else {
       hi = mid;

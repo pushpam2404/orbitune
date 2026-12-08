@@ -35,7 +35,7 @@ export function remove(key) {
 /** Parsed JSON stored under `key`, or `fallback` when missing, unreadable or not JSON. */
 export function getJson(key, fallback = null) {
   const raw = getRaw(key);
-  if (!raw) {return fallback;}
+  if (!raw) { return fallback; }
   try {
     return JSON.parse(raw);
   } catch {
@@ -51,9 +51,9 @@ export function setJson(key, value) {
 export function migratePrefix(fromPrefix, toPrefix) {
   try {
     for (const key of Object.keys(localStorage)) {
-      if (!key.startsWith(fromPrefix)) {continue;}
+      if (!key.startsWith(fromPrefix)) { continue; }
       const renamed = toPrefix + key.slice(fromPrefix.length);
-      if (localStorage.getItem(renamed) === null) {localStorage.setItem(renamed, localStorage.getItem(key));}
+      if (localStorage.getItem(renamed) === null) { localStorage.setItem(renamed, localStorage.getItem(key)); }
       localStorage.removeItem(key);
     }
   } catch {

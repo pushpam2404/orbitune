@@ -12,7 +12,7 @@ const MEMORY_LENSES = [
 const ERA_TAG = /^(era|early)_(\d{4})/;
 
 function eraLens(id) {
-  if (id === 'era_2020_2022') {return { id, label: '2020–22', short: '2020–22', desc: '2020–2022 — your earliest recorded Spotify years.' };}
+  if (id === 'era_2020_2022') { return { id, label: '2020–22', short: '2020–22', desc: '2020–2022 — your earliest recorded Spotify years.' }; }
   const [, kind, year] = id.match(ERA_TAG);
   return kind === 'early'
     ? { id, label: `Early ${year}`, short: `Early ${year}`, desc: `Early ${year} — songs and artists that peaked in Jan–Apr ${year}.` }
@@ -33,9 +33,9 @@ export function availableLenses(nodes) {
 }
 
 export function lensDescription(id) {
-  if (!id || id === 'all') {return null;}
+  if (!id || id === 'all') { return null; }
   const memory = MEMORY_LENSES.find(l => l.id === id);
-  if (memory) {return memory.desc;}
-  if (id.startsWith('year_')) {return `${id.slice(5)} — everything you played that year.`;}
+  if (memory) { return memory.desc; }
+  if (id.startsWith('year_')) { return `${id.slice(5)} — everything you played that year.`; }
   return ERA_TAG.test(id) ? eraLens(id).desc : null;
 }

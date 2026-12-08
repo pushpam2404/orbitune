@@ -65,7 +65,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
  */
 export function createApi(session, onTokensRefreshed) {
   async function getValidAccessToken() {
-    if (Date.now() < session.expiresAt - 60_000) {return session.accessToken;}
+    if (Date.now() < session.expiresAt - 60_000) { return session.accessToken; }
     const fresh = await tokenRequest({ grant_type: 'refresh_token', refresh_token: session.refreshToken });
     session = {
       accessToken: fresh.accessToken,
@@ -79,7 +79,7 @@ export function createApi(session, onTokensRefreshed) {
 
   async function get(endpoint, attempt = 0) {
     const waitSec = Math.ceil((blockedUntil - Date.now()) / 1000);
-    if (waitSec > 0) {throw new SpotifyError(429, 'Too many requests', endpoint, waitSec);}
+    if (waitSec > 0) { throw new SpotifyError(429, 'Too many requests', endpoint, waitSec); }
     const token = await getValidAccessToken();
     const res = await fetch(`${API_BASE}${endpoint}`, { headers: { Authorization: `Bearer ${token}` } });
 

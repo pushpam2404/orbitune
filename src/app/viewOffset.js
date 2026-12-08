@@ -22,7 +22,7 @@ export function createViewOffset(camera, sheetCover) {
       apply();
     },
     ease() {
-      if (Math.abs(viewShift.tx - viewShift.x) + Math.abs(viewShift.ty - viewShift.y) < 0.5) {return;}
+      if (Math.abs(viewShift.tx - viewShift.x) + Math.abs(viewShift.ty - viewShift.y) < 0.5) { return; }
       viewShift.x += (viewShift.tx - viewShift.x) * 0.15;
       viewShift.y += (viewShift.ty - viewShift.y) * 0.15;
       apply();

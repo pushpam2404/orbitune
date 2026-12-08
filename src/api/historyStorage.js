@@ -16,7 +16,7 @@ const SNAPSHOT_KEY = 'imported_universe_snapshot_v1';
 
 function openDb(name = DB_NAME) {
   return new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') {return reject(new Error('IndexedDB unavailable'));}
+    if (typeof indexedDB === 'undefined') { return reject(new Error('IndexedDB unavailable')); }
     const req = indexedDB.open(name, 1);
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains(STORE_NAME)) {
@@ -72,7 +72,7 @@ async function idbDelete(key) {
 
 /** Renames the old identity flags on a snapshot or history summary, in place. */
 export function upgradeLegacyFlags(record) {
-  if (!record || typeof record !== 'object') {return record;}
+  if (!record || typeof record !== 'object') { return record; }
   if (record.isAstraUniverseSnapshot) {
     delete record.isAstraUniverseSnapshot;
     record.isOrbituneUniverseSnapshot = true;
@@ -95,9 +95,9 @@ let legacyDbMigration = null;
 /** Copies saved history out of the old database once, then deletes it. */
 function migrateLegacyDb() {
   legacyDbMigration ??= (async () => {
-    if (typeof indexedDB === 'undefined' || !indexedDB.databases) {return;}
+    if (typeof indexedDB === 'undefined' || !indexedDB.databases) { return; }
     const databases = await indexedDB.databases();
-    if (!databases.some(db => db.name === LEGACY_DB_NAME)) {return;}
+    if (!databases.some(db => db.name === LEGACY_DB_NAME)) { return; }
     const legacy = await openDb(LEGACY_DB_NAME);
     for (const key of [HISTORY_KEY, SNAPSHOT_KEY]) {
       const value = await new Promise((resolve, reject) => {
@@ -105,7 +105,7 @@ function migrateLegacyDb() {
         req.onsuccess = () => resolve(req.result || null);
         req.onerror = () => reject(req.error);
       });
-      if (value && !(await idbGet(key))) {await idbSet(key, upgradeLegacyFlags(value));}
+      if (value && !(await idbGet(key))) { await idbSet(key, upgradeLegacyFlags(value)); }
     }
     legacy.close();
     indexedDB.deleteDatabase(LEGACY_DB_NAME);
@@ -119,7 +119,7 @@ export async function loadStoredHistorySummary() {
 }
 
 export async function saveStoredHistorySummary(summary) {
-  if (!summary) {return idbDelete(HISTORY_KEY);}
+  if (!summary) { return idbDelete(HISTORY_KEY); }
   return idbSet(HISTORY_KEY, summary);
 }
 
@@ -129,7 +129,7 @@ export async function loadStoredUniverseSnapshot() {
 }
 
 export async function saveStoredUniverseSnapshot(snapshot) {
-  if (!snapshot) {return idbDelete(SNAPSHOT_KEY);}
+  if (!snapshot) { return idbDelete(SNAPSHOT_KEY); }
   return idbSet(SNAPSHOT_KEY, snapshot);
 }
 
@@ -153,8 +153,8 @@ export async function parseImportedFiles(fileList) {
   const picked = Array.from(fileList || []).filter(Boolean);
   const files = [];
   for (const f of picked) {
-    if (isZipFile(f)) {files.push(...await extractZipEntries(f, isAudioJson));}
-    else if (isAudioJson(f.name)) {files.push(f);}
+    if (isZipFile(f)) { files.push(...await extractZipEntries(f, isAudioJson)); }
+    else if (isAudioJson(f.name)) { files.push(f); }
   }
   if (!files.length) {
     throw new Error('No audio JSON files found in your selection. Choose your Spotify data zip, the unzipped Streaming History folder, or its JSON files.');
@@ -200,7 +200,7 @@ export async function parseImportedFiles(fileList) {
 
     // 3. Raw array of Spotify streaming history events
     if (Array.isArray(parsed) && parsed.length) {
-      for (let i = 0; i < parsed.length; i++) {rawEvents.push(parsed[i]);}
+      for (let i = 0; i < parsed.length; i++) { rawEvents.push(parsed[i]); }
       loadedFileNames.push(file.name);
     } else {
       empty.push(file.name);
@@ -249,7 +249,7 @@ function triggerDownload(blob, filename) {
  * that can be re-imported on any device instantly.
  */
 export function exportUniverseSnapshotJson(dataset, artistMeta = {}, historySummary = null) {
-  if (!dataset) {return;}
+  if (!dataset) { return; }
   const dateStr = new Date().toISOString().slice(0, 10);
   const payload = {
     isOrbituneUniverseSnapshot: true,
@@ -277,7 +277,7 @@ export function exportUniverseSnapshotJson(dataset, artistMeta = {}, historySumm
  * days since last play, peak era, memory status, and year-by-year plays (2020-2026).
  */
 export function exportListeningHistoryCsv(dataset) {
-  if (!dataset) {return;}
+  if (!dataset) { return; }
   const dateStr = new Date().toISOString().slice(0, 10);
   const clusterMap = new Map((dataset.genres || []).map(g => [g.id, g.name]));
   const artistMap = new Map((dataset.artists || []).map(a => [a.id, a]));
@@ -287,7 +287,7 @@ export function exportListeningHistoryCsv(dataset) {
     Object.keys(a.history?.byYear || {}).forEach(y => allYears.add(y));
   });
   const years = [...allYears].sort();
-  if (!years.length) {['2020', '2021', '2022', '2023', '2024', '2025', '2026'].forEach(y => allYears.add(y));}
+  if (!years.length) { ['2020', '2021', '2022', '2023', '2024', '2025', '2026'].forEach(y => allYears.add(y)); }
   const sortedYears = [...allYears].sort();
 
   const esc = (v) => {

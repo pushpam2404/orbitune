@@ -67,10 +67,10 @@ function pairHash(i, j) {
 function compactClusters(points, labels) {
   const groups = new Map();
   points.forEach((p, i) => {
-    if (!groups.has(labels[i])) {groups.set(labels[i], []);}
+    if (!groups.has(labels[i])) { groups.set(labels[i], []); }
     groups.get(labels[i]).push(i);
   });
-  if (groups.size < 2) {return points;}
+  if (groups.size < 2) { return points; }
 
   const centre = new Map();
   let totalSpread = 0;
@@ -128,7 +128,7 @@ function compactClusters(points, labels) {
   const dists = [...nearest.values()].map(x => x[1]).sort((a, b) => a - b);
   const limit = (dists[Math.floor(dists.length / 2)] || spread) * MAX_ISOLATION;
   nearest.forEach(([o, dd], c) => {
-    if (!o || dd <= limit || dd <= 1e-6) {return;}
+    if (!o || dd <= limit || dd <= 1e-6) { return; }
     const m = target.get(c);
     target.set(c, m.map((v, d) => o[d] + (v - o[d]) * (limit / dd)));
   });
@@ -140,7 +140,7 @@ function compactClusters(points, labels) {
 }
 
 function embed3d(n, neighbors, labels) {
-  if (n < 8) {return null;}
+  if (n < 8) { return null; }
 
   // For large libraries (> 900 artists), embed the top 900 core artists with UMAP
   // (~0.7s) and interpolate the long-tail artists around their cluster peers so
@@ -153,11 +153,11 @@ function embed3d(n, neighbors, labels) {
     );
     const coreLabels = labels.slice(0, coreCount);
     const corePos = embed3d(coreCount, coreNeighbors, coreLabels);
-    if (!corePos) {return null;}
+    if (!corePos) { return null; }
 
     const clusterCenters = new Map();
     coreLabels.forEach((c, i) => {
-      if (!clusterCenters.has(c)) {clusterCenters.set(c, [0, 0, 0, 0]);}
+      if (!clusterCenters.has(c)) { clusterCenters.set(c, [0, 0, 0, 0]); }
       const acc = clusterCenters.get(c);
       acc[0] += corePos[i][0];
       acc[1] += corePos[i][1];
@@ -167,7 +167,7 @@ function embed3d(n, neighbors, labels) {
 
     const rand = mulberry32(99);
     const full = new Array(n);
-    for (let i = 0; i < coreCount; i++) {full[i] = corePos[i];}
+    for (let i = 0; i < coreCount; i++) { full[i] = corePos[i]; }
     for (let i = coreCount; i < n; i++) {
       const peer = neighbors[i].find(e => e.j < coreCount);
       const c = labels[i];
@@ -186,7 +186,7 @@ function embed3d(n, neighbors, labels) {
 
   const clusterPeers = new Map();
   labels.forEach((c, i) => {
-    if (!clusterPeers.has(c)) {clusterPeers.set(c, []);}
+    if (!clusterPeers.has(c)) { clusterPeers.set(c, []); }
     clusterPeers.get(c).push(i);
   });
 
@@ -197,7 +197,7 @@ function embed3d(n, neighbors, labels) {
     const idx = [i];
     const dist = [0];
     for (const { j, w } of neighbors[i]) {
-      if (idx.length >= k) {break;}
+      if (idx.length >= k) { break; }
       idx.push(j);
       dist.push(1 - Math.min(1, w));
     }
@@ -248,9 +248,9 @@ function doubtGenresAgainstContext(artists, byId, collabs, together, cosine) {
   const partners = new Map(); // id → Map(partnerId → weight)
   const link = (key, w) => {
     const [x, y] = key.split('|');
-    if (!byId.has(x) || !byId.has(y)) {return;}
+    if (!byId.has(x) || !byId.has(y)) { return; }
     [[x, y], [y, x]].forEach(([p, q]) => {
-      if (!partners.has(p)) {partners.set(p, new Map());}
+      if (!partners.has(p)) { partners.set(p, new Map()); }
       partners.get(p).set(q, (partners.get(p).get(q) || 0) + w);
     });
   };
@@ -261,19 +261,19 @@ function doubtGenresAgainstContext(artists, byId, collabs, together, cosine) {
   artists.forEach(a => {
     // Only tags that rest on Last.fm's shared artist page alone are open to doubt;
     // confirmed tags stand even when you play the artist among very different music.
-    if (!a.genres?.length || !a.unverifiedTags || !a.vecIdx.length) {return;}
+    if (!a.genres?.length || !a.unverifiedTags || !a.vecIdx.length) { return; }
     const ctx = [...(partners.get(a.id) || new Map())]
       .map(([q, w]) => [byId.get(q), w])
       .filter(([p]) => p.genres?.length && p.vecIdx.length);
     const total = ctx.reduce((sum, [, w]) => sum + w, 0);
-    if (ctx.length < CONTEXT_MIN_PARTNERS || total < CONTEXT_MIN_WEIGHT) {return;}
+    if (ctx.length < CONTEXT_MIN_PARTNERS || total < CONTEXT_MIN_WEIGHT) { return; }
     // Do the partners agree with each other, and does this artist fit none of them?
     let agree = 0, pairs = 0, fit = 0;
     for (let i = 0; i < ctx.length; i++) {
       fit = Math.max(fit, cosine(a, ctx[i][0]));
       for (let j = i + 1; j < ctx.length; j++) { agree += cosine(ctx[i][0], ctx[j][0]); pairs++; }
     }
-    if (pairs && agree / pairs >= CONTEXT_AGREEMENT && fit < CONTEXT_MAX_OVERLAP) {doubted.add(a.id);}
+    if (pairs && agree / pairs >= CONTEXT_AGREEMENT && fit < CONTEXT_MAX_OVERLAP) { doubted.add(a.id); }
   });
   return doubted;
 }
@@ -302,18 +302,18 @@ function buildTagVectors(artists) {
   artists.forEach(a => {
     const ids = a.genres.map(t => tagId.get(t));
     for (let i = 0; i < ids.length; i++) {for (let j = 0; j < ids.length; j++) {
-      if (i === j) {continue;}
+      if (i === j) { continue; }
       const k = ids[i] * 1e6 + ids[j];
       co.set(k, (co.get(k) || 0) + 1);
     }}
   });
   const related = new Map(); // tag → [[tag, weight]] (row-normalised, top RELATED_TAGS)
   co.forEach((c, k) => {
-    if (c < 2) {return;}
+    if (c < 2) { return; }
     const i = Math.floor(k / 1e6), j = k % 1e6;
     const pmi = Math.log((c * n) / (df[i] * df[j]));
-    if (pmi <= 0) {return;}
-    if (!related.has(i)) {related.set(i, []);}
+    if (pmi <= 0) { return; }
+    if (!related.has(i)) { related.set(i, []); }
     related.get(i).push([j, pmi]);
   });
   related.forEach((list, i) => {
@@ -341,9 +341,9 @@ function buildTagVectors(artists) {
 function sparseCosine(a, b) {
   let i = 0, j = 0, s = 0;
   while (i < a.vecIdx.length && j < b.vecIdx.length) {
-    if (a.vecIdx[i] === b.vecIdx[j]) {s += a.vecW[i++] * b.vecW[j++];}
-    else if (a.vecIdx[i] < b.vecIdx[j]) {i++;}
-    else {j++;}
+    if (a.vecIdx[i] === b.vecIdx[j]) { s += a.vecW[i++] * b.vecW[j++]; }
+    else if (a.vecIdx[i] < b.vecIdx[j]) { i++; }
+    else { j++; }
   }
   return s;
 }
@@ -366,9 +366,9 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
 
   const musicalSim = (a, b) => {
     let w = 0;
-    if (a.vecIdx.length && b.vecIdx.length) {w = sparseDot(a, b);}
+    if (a.vecIdx.length && b.vecIdx.length) { w = sparseDot(a, b); }
     const shared = collabs.get(pairKey(a.id, b.id)) || 0;
-    if (shared) {w += Math.min(1, 0.45 * shared);}
+    if (shared) { w += Math.min(1, 0.45 * shared); }
     return w;
   };
 
@@ -376,22 +376,22 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
     let w = musicalSim(a, b);
     if (!a.genres.length || !b.genres.length) {
       const t = together.get(pairKey(a.id, b.id)) || 0;
-      if (t) {w += TOGETHER_MAX * Math.min(1, t / TOGETHER_FULL);}
+      if (t) { w += TOGETHER_MAX * Math.min(1, t / TOGETHER_FULL); }
     }
     return w;
   };
 
   const postings = new Map();
   artists.forEach((a, i) => a.vecIdx.forEach(t => {
-    if (!postings.has(t)) {postings.set(t, []);}
+    if (!postings.has(t)) { postings.set(t, []); }
     postings.get(t).push(i);
   }));
   const collabPartners = new Map();
   [...collabs.keys(), ...together.keys()].forEach(k => {
     const [x, y] = k.split('|');
     [[x, y], [y, x]].forEach(([p, q]) => {
-      if (!byId.has(p) || !byId.has(q)) {return;}
-      if (!collabPartners.has(p)) {collabPartners.set(p, []);}
+      if (!byId.has(p) || !byId.has(q)) { return; }
+      if (!collabPartners.has(p)) { collabPartners.set(p, []); }
       collabPartners.get(p).push(byId.get(q).index);
     });
   });
@@ -404,16 +404,16 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
     const cand = [];
     const add = (j) => { if (j !== i && seen[j] !== i) { seen[j] = i; cand.push(j); } };
     if (n <= EXACT_LIMIT) {
-      for (let j = 0; j < n; j++) {add(j);}
+      for (let j = 0; j < n; j++) { add(j); }
     }
     const tagsByRarity = Array.from(a.vecIdx).sort((x, y) => postings.get(x).length - postings.get(y).length);
     for (const t of tagsByRarity) {
       const list = postings.get(t);
       if (list.length <= MAX_CANDIDATE_DF) {
-        for (let q = 0; q < list.length && cand.length < MAX_CANDIDATES; q++) {add(list[q]);}
+        for (let q = 0; q < list.length && cand.length < MAX_CANDIDATES; q++) { add(list[q]); }
       } else {
         const start = (i * 2654435761) % list.length;
-        for (let q = 0; q < COMMON_TAG_SLICE && cand.length < MAX_CANDIDATES; q++) {add(list[(start + q) % list.length]);}
+        for (let q = 0; q < COMMON_TAG_SLICE && cand.length < MAX_CANDIDATES; q++) { add(list[(start + q) % list.length]); }
       }
     }
     (collabPartners.get(a.id) || []).forEach(add);
@@ -433,7 +433,7 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
 
   const edgeW = new Map();
   musicalNeighbors.forEach((list, i) => list.forEach(({ j, w }) => {
-    if (w >= EDGE_THRESHOLD) {edgeW.set(i < j ? i * n + j : j * n + i, w);}
+    if (w >= EDGE_THRESHOLD) { edgeW.set(i < j ? i * n + j : j * n + i, w); }
   }));
   const edges = [...edgeW].map(([k, w]) => [Math.floor(k / n), k % n, w]);
 
@@ -451,9 +451,9 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
   const label = new Int32Array(n).fill(-1);
   const communityIndex = new Map();
   artists.forEach((a, i) => {
-    if (graph.degree(a.id) === 0) {return;}
+    if (graph.degree(a.id) === 0) { return; }
     const c = communityOf[a.id];
-    if (!communityIndex.has(c)) {communityIndex.set(c, communityIndex.size);}
+    if (!communityIndex.has(c)) { communityIndex.set(c, communityIndex.size); }
     label[i] = communityIndex.get(c);
   });
 
@@ -461,7 +461,7 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
     const sums = new Map();
     for (const [i, j, w] of edges) {
       const a = lbl[i], b = lbl[j];
-      if (a < 0 || b < 0 || a === b) {continue;}
+      if (a < 0 || b < 0 || a === b) { continue; }
       const k1 = `${a}|${b}`, k2 = `${b}|${a}`;
       sums.set(k1, (sums.get(k1) || 0) + w);
       sums.set(k2, (sums.get(k2) || 0) + w);
@@ -476,7 +476,7 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
   const bestTarget = (c, sums, sizes) => {
     let best = -1, bestLink = 0;
     sizes.forEach((sz, d) => {
-      if (d === c) {return;}
+      if (d === c) { return; }
       const l = (sums.get(`${c}|${d}`) || 0) / (sizes.get(c) * sz);
       if (l > bestLink) { bestLink = l; best = d; }
     });
@@ -492,10 +492,10 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
   const minClusterSize = Math.max(6, Math.min(20, Math.round(placedCount * 0.009)));
   for (let round = 0; round < 50; round++) {
     const sizes = sizesOf();
-    if (sizes.size <= 1) {break;}
+    if (sizes.size <= 1) { break; }
     const sums = interSums();
     const small = [...sizes].filter(([, sz]) => sz < minClusterSize).sort((x, y) => x[1] - y[1]);
-    if (!small.length) {break;}
+    if (!small.length) { break; }
     const relabel = new Map();
     small.forEach(([c]) => {
       relabel.set(c, bestTarget(c, sums, sizes));
@@ -513,18 +513,18 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
   const uncharted = [];
   const finalLabel = Int32Array.from(label);
   label.forEach((c, i) => {
-    if (c >= 0) {return;}
+    if (c >= 0) { return; }
     const score = new Map();
     musicalNeighbors[i].forEach(({ j, w }) => { if (label[j] >= 0) {score.set(label[j], (score.get(label[j]) || 0) + w);} });
     let best = -1, bestScore = 0.015;
     score.forEach((s, d) => { if (s > bestScore) { bestScore = s; best = d; } });
-    if (best >= 0) {finalLabel[i] = best;}
+    if (best >= 0) { finalLabel[i] = best; }
   });
 
   // 2. Track Collaborations: artists who shared a track with a placed artist join that artist's cluster
   collabs.forEach((w, k) => {
     const [x, y] = k.split('|').map(id => byId.get(id));
-    if (!x || !y) {return;}
+    if (!x || !y) { return; }
     [[x, y], [y, x]].forEach(([p, q]) => {
       if (finalLabel[p.index] < 0 && finalLabel[q.index] >= 0) {
         finalLabel[p.index] = finalLabel[q.index];
@@ -535,27 +535,27 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
   // 3. Orphans with tags join the cluster whose tag centroid they're closest to.
   const centroids = new Map();
   finalLabel.forEach((c, i) => {
-    if (c < 0) {return;}
-    if (!centroids.has(c)) {centroids.set(c, new Map());}
+    if (c < 0) { return; }
+    if (!centroids.has(c)) { centroids.set(c, new Map()); }
     const m = centroids.get(c);
     const a = artists[i];
-    for (let k = 0; k < a.vecIdx.length; k++) {m.set(a.vecIdx[k], (m.get(a.vecIdx[k]) || 0) + a.vecW[k]);}
+    for (let k = 0; k < a.vecIdx.length; k++) { m.set(a.vecIdx[k], (m.get(a.vecIdx[k]) || 0) + a.vecW[k]); }
   });
   centroids.forEach(m => {
     const norm = Math.hypot(...m.values()) || 1;
     m.forEach((w, k) => m.set(k, w / norm));
   });
   finalLabel.forEach((c, i) => {
-    if (c >= 0) {return;}
+    if (c >= 0) { return; }
     const a = artists[i];
-    if (!a.vecIdx.length) {return;}
+    if (!a.vecIdx.length) { return; }
     let bestCluster = -1, bestSim = 0.12;
     centroids.forEach((m, clId) => {
       let dot = 0;
-      for (let k = 0; k < a.vecIdx.length; k++) {dot += a.vecW[k] * (m.get(a.vecIdx[k]) || 0);}
+      for (let k = 0; k < a.vecIdx.length; k++) { dot += a.vecW[k] * (m.get(a.vecIdx[k]) || 0); }
       if (dot > bestSim) { bestSim = dot; bestCluster = clId; }
     });
-    if (bestCluster >= 0) {finalLabel[i] = bestCluster;}
+    if (bestCluster >= 0) { finalLabel[i] = bestCluster; }
   });
 
   // 4. Co-listening sessions: artists played alongside placed ones join their cluster (multi-hop propagation)
@@ -563,10 +563,10 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
     const togetherScore = new Map();
     together.forEach((t, k) => {
       const [x, y] = k.split('|').map(id => byId.get(id));
-      if (!x || !y) {return;}
+      if (!x || !y) { return; }
       [[x, y], [y, x]].forEach(([p, q]) => {
-        if (finalLabel[p.index] >= 0 || finalLabel[q.index] < 0) {return;}
-        if (!togetherScore.has(p.index)) {togetherScore.set(p.index, new Map());}
+        if (finalLabel[p.index] >= 0 || finalLabel[q.index] < 0) { return; }
+        if (!togetherScore.has(p.index)) { togetherScore.set(p.index, new Map()); }
         const m = togetherScore.get(p.index);
         m.set(finalLabel[q.index], (m.get(finalLabel[q.index]) || 0) + t);
       });
@@ -574,25 +574,25 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
     const minWeight = pass === 0 ? 0.15 : (pass === 1 ? 0.05 : 0.005);
     let newlyPlaced = 0;
     togetherScore.forEach((m, i) => {
-      if (finalLabel[i] >= 0) {return;}
+      if (finalLabel[i] >= 0) { return; }
       const sorted = [...m].sort((x, y) => y[1] - x[1]);
       if (sorted.length && sorted[0][1] >= minWeight) {
         finalLabel[i] = sorted[0][0];
         newlyPlaced++;
       }
     });
-    if (newlyPlaced === 0) {break;}
+    if (newlyPlaced === 0) { break; }
   }
 
   // 5. Any artist truly remaining without a cluster stays in uncharted
   finalLabel.forEach((c, i) => {
-    if (c < 0) {uncharted.push(artists[i].id);}
+    if (c < 0) { uncharted.push(artists[i].id); }
   });
 
   const groups = new Map();
   finalLabel.forEach((c, i) => {
-    if (c < 0) {return;}
-    if (!groups.has(c)) {groups.set(c, []);}
+    if (c < 0) { return; }
+    if (!groups.has(c)) { groups.set(c, []); }
     groups.get(c).push(artists[i].id);
   });
   // Groups are genre groups: one needs real genre data among its members to exist.
@@ -610,21 +610,21 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
   groups.forEach((ids, c) => { if (isGenreGroup(ids)) {ids.forEach(id => groupOf.set(id, c));} });
   for (let pass = 0; pass < 3; pass++) {
     groups.forEach((ids) => ids.forEach(id => {
-      if (groupOf.has(id)) {return;}
+      if (groupOf.has(id)) { return; }
       const score = new Map();
       neighbors[byId.get(id).index].forEach(({ j, w }) => {
         const g = groupOf.get(artists[j].id);
-        if (g !== undefined) {score.set(g, (score.get(g) || 0) + w);}
+        if (g !== undefined) { score.set(g, (score.get(g) || 0) + w); }
       });
       const best = [...score].sort((x, y) => y[1] - x[1])[0];
-      if (best && best[1] >= 0.05) {groupOf.set(id, best[0]);}
+      if (best && best[1] >= 0.05) { groupOf.set(id, best[0]); }
     }));
   }
   const genreGroups = new Map();
   groups.forEach(ids => ids.forEach(id => {
     const g = groupOf.get(id);
     if (g === undefined) { uncharted.push(id); return; }
-    if (!genreGroups.has(g)) {genreGroups.set(g, []);}
+    if (!genreGroups.has(g)) { genreGroups.set(g, []); }
     genreGroups.get(g).push(id);
   }));
 
@@ -636,7 +636,7 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
     const byClusterId = new Map(described.map(c => [c.id, c]));
     const dup = described.find(c => c.duplicateOf);
     const target = byClusterId.get(dup.duplicateOf) || described.find(c => c !== dup && c.family !== UNCLASSIFIED_FAMILY.id);
-    if (!target) {break;}
+    if (!target) { break; }
     target.members.push(...dup.members);
     stats.merges++;
     groupList = described.filter(c => c !== dup && c.family !== UNCLASSIFIED_FAMILY.id).map(c => c.members);
@@ -664,7 +664,7 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
     const ownAffinity = affinity(own);
     let bridge = null;
     described.forEach(c => {
-      if (c.id === own || c.family === UNCLASSIFIED_FAMILY.id) {return;}
+      if (c.id === own || c.family === UNCLASSIFIED_FAMILY.id) { return; }
       const aff = affinity(c.id);
       if (aff >= BRIDGE_MIN_AFFINITY && aff >= BRIDGE_RATIO * ownAffinity && (!bridge || aff > bridge.affinity)) {
         bridge = { clusterId: c.id, affinity: aff };
@@ -680,7 +680,7 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
   const pairSum = new Map();
   edges.forEach(([i, j, w]) => {
     const a = clusterOf.get(artists[i].id), b = clusterOf.get(artists[j].id);
-    if (a === b) {return;}
+    if (a === b) { return; }
     pairSum.set(`${a}|${b}`, (pairSum.get(`${a}|${b}`) || 0) + w);
     pairSum.set(`${b}|${a}`, (pairSum.get(`${b}|${a}`) || 0) + w);
   });
@@ -697,7 +697,7 @@ export function clusterArtists(artists, collabs, together = new Map(), { nameabl
   const clusterIndex = new Map(described.map((c, i) => [c.id, i]));
   const embedding = embed3d(n, neighbors, artists.map(a => clusterIndex.get(clusterOf.get(a.id))));
   const positions = new Map();
-  if (embedding) {artists.forEach((a, i) => positions.set(a.id, embedding[i]));}
+  if (embedding) { artists.forEach((a, i) => positions.set(a.id, embedding[i])); }
 
   return { clusters: described, assignment, affinityMatrix, positions, doubtedGenres, stats };
 }

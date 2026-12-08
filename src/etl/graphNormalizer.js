@@ -150,7 +150,7 @@ export function buildUniverseGraph(rawDataset) {
       const involvedArtists = [artistNode].filter(Boolean);
       featIds.forEach(fId => {
         const featArtist = nodeMap.get(fId);
-        if (!featArtist || featArtist.id === node.artistId) {return;}
+        if (!featArtist || featArtist.id === node.artistId) { return; }
         edges.push({
           id: `edge_collab_${node.id}_${featArtist.id}`,
           source: node,

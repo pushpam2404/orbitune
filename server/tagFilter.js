@@ -18,7 +18,7 @@ export function usefulTags(tags, artistName, { max = 10, minCount = 1 } = {}) {
     // Tags that are just the artist's own name (often misspelled).
     .filter(t => {
       const tag = squash(t.name);
-      if (!tag || !name) {return Boolean(tag);}
+      if (!tag || !name) { return Boolean(tag); }
       return !(tag.length > 3 && (name.includes(tag) || tag.includes(name) || tag.slice(0, 5) === name.slice(0, 5)));
     })
     .sort((x, y) => y.count - x.count)

@@ -15,10 +15,10 @@ export function createLensBar(state, cb, { onApplied }) {
   function initLensBar() {
     const bar = $('lens-bar');
     bar.addEventListener('click', (e) => {
-      if (e.target.closest?.('[data-replay]')) {return toggleReplay();}
+      if (e.target.closest?.('[data-replay]')) { return toggleReplay(); }
       const btn = e.target.closest?.('.lens-pill');
-      if (!btn) {return;}
-      if (replayTimer) {stopReplay({ resetLens: false });}
+      if (!btn) { return; }
+      if (replayTimer) { stopReplay({ resetLens: false }); }
       setLens(btn.dataset.lens || 'all');
     });
   }
@@ -74,18 +74,18 @@ export function createLensBar(state, cb, { onApplied }) {
     }
     scroll.replaceChildren(...pills);
     $('lens-bar').hidden = !lenses.length;
-    if (state.activeLens !== 'all' && !lenses.some(l => l.id === state.activeLens)) {state.activeLens = 'all';}
+    if (state.activeLens !== 'all' && !lenses.some(l => l.id === state.activeLens)) { state.activeLens = 'all'; }
     scroll.querySelectorAll('.lens-pill').forEach(btn => btn.classList.toggle('is-active', btn.dataset.lens === state.activeLens));
   }
 
   /* ---------- Time-lapse: replay the history one year at a time ---------- */
 
   function toggleReplay() {
-    if (replayTimer) {return stopReplay();}
+    if (replayTimer) { return stopReplay(); }
     const years = Object.keys(state.rawDataset?.historyMeta?.years || {}).sort();
     let i = 0;
     const next = () => {
-      if (i === years.length) {return stopReplay();}
+      if (i === years.length) { return stopReplay(); }
       setLens(`year_${years[i]}`);
       cb.onReplayYear?.(years[i]);
       i++;
@@ -100,13 +100,13 @@ export function createLensBar(state, cb, { onApplied }) {
     clearTimeout(replayTimer);
     replayTimer = null;
     cb.onReplayYear?.(null);
-    if (resetLens) {setLens('all');}
+    if (resetLens) { setLens('all'); }
     syncReplayButton();
   }
 
   function syncReplayButton() {
     const btn = document.querySelector('#lens-bar [data-replay]');
-    if (btn) {btn.textContent = replayTimer ? '■ Stop' : '▶ Replay years';}
+    if (btn) { btn.textContent = replayTimer ? '■ Stop' : '▶ Replay years'; }
   }
 
   initLensBar();

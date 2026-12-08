@@ -11,9 +11,9 @@ test('migrateLegacyLocalStorage moves old keys without overwriting new ones', ()
   const store = { astra_volume: '5', astra_lens: 'old', orbitune_lens: 'new', unrelated: 'x' };
   globalThis.localStorage = new Proxy(store, {
     get(target, prop) {
-      if (prop === 'getItem') {return key => (key in target ? target[key] : null);}
-      if (prop === 'setItem') {return (key, value) => { target[key] = value; };}
-      if (prop === 'removeItem') {return key => { delete target[key]; };}
+      if (prop === 'getItem') { return key => (key in target ? target[key] : null); }
+      if (prop === 'setItem') { return (key, value) => { target[key] = value; }; }
+      if (prop === 'removeItem') { return key => { delete target[key]; }; }
       return target[prop];
     }
   });

@@ -44,7 +44,7 @@ async function fetchAllPages(api, path, cap) {
   const first = await api.get(`${path}${sep}limit=${PAGE_SIZE}&offset=0`);
   const total = Math.min(first.total ?? first.items.length, cap);
   const offsets = [];
-  for (let o = PAGE_SIZE; o < total; o += PAGE_SIZE) {offsets.push(o);}
+  for (let o = PAGE_SIZE; o < total; o += PAGE_SIZE) { offsets.push(o); }
   const pages = await mapWithConcurrency(offsets, PAGE_CONCURRENCY, (o) => api.get(`${path}${sep}limit=${PAGE_SIZE}&offset=${o}`));
   return [first, ...pages].flatMap(p => p.items || []).slice(0, cap);
 }
@@ -111,7 +111,7 @@ export async function buildUniverseDataset(
       connectedSpotify = live.connectedSpotify;
       diagnostics.warnings.push(...live.diagnostics.warnings);
     } catch (err) {
-      if (!historySummary?.validPlays && !signalsOnly) {throw err;}
+      if (!historySummary?.validPlays && !signalsOnly) { throw err; }
       diagnostics.warnings.push(`Live Spotify fetch unavailable (${err.message}); showing your streaming history universe.`);
     }
   }

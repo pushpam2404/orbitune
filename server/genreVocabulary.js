@@ -22,30 +22,30 @@ let inFlight = null;
 async function fetchWikidata() {
   const url = `https://query.wikidata.org/sparql?${new URLSearchParams({ query: WIKIDATA_QUERY })}`;
   const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'text/csv' }, signal: AbortSignal.timeout(45000) });
-  if (!res.ok) {throw new Error(`Wikidata HTTP ${res.status}`);}
+  if (!res.ok) { throw new Error(`Wikidata HTTP ${res.status}`); }
   const rows = (await res.text()).split('\n').slice(1);
   const pairs = [];
   for (const row of rows) {
     // CSV: g,label,alias (fields may be quoted)
     const cols = row.match(/("([^"]|"")*"|[^,]*)(,|$)/g)?.map(c => c.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"')) || [];
     const [, label, alias] = cols;
-    if (!label) {continue;}
+    if (!label) { continue; }
     pairs.push([label, label]);
-    if (alias) {pairs.push([alias, label]);}
+    if (alias) { pairs.push([alias, label]); }
   }
   return pairs;
 }
 
 async function fetchMusicBrainz() {
   const res = await fetch('https://musicbrainz.org/ws/2/genre/all?fmt=txt', { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(20000) });
-  if (!res.ok) {throw new Error(`MusicBrainz HTTP ${res.status}`);}
+  if (!res.ok) { throw new Error(`MusicBrainz HTTP ${res.status}`); }
   return (await res.text()).split('\n').map(s => s.trim()).filter(Boolean).map(g => [g, g]);
 }
 
 /** @returns {Promise<{ aliases: Record<string, string>, sources: string[], fetchedAt: number } | null>} never throws */
 export async function getGenreVocabulary() {
-  if (cached && Date.now() - cached.fetchedAt < TTL_MS) {return cached;}
-  if (inFlight) {return inFlight;}
+  if (cached && Date.now() - cached.fetchedAt < TTL_MS) { return cached; }
+  if (inFlight) { return inFlight; }
   inFlight = (async () => {
     const [wd, mb] = await Promise.allSettled([fetchWikidata(), fetchMusicBrainz()]);
     const aliases = {};
@@ -64,7 +64,7 @@ export async function getGenreVocabulary() {
     }
     delete aliases[''];
     const result = sources.length ? { aliases, sources, fetchedAt: Date.now() } : null;
-    if (result) {cached = result;}
+    if (result) { cached = result; }
     return result;
   })().finally(() => { inFlight = null; });
   return inFlight;

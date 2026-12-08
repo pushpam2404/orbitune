@@ -72,7 +72,7 @@ export function createLegend(state, cb, { setLens }) {
    */
   function renderMemoriesView() {
     const container = $('memories-list');
-    if (!container) {return;}
+    if (!container) { return; }
 
     const tracks = state.nodes.filter(n => n.type === 'track' && n.meshGroup?.visible !== false && n.history?.plays);
     const artists = state.nodes.filter(n => n.type === 'artist' && n.meshGroup?.visible !== false && n.history?.plays);
@@ -104,7 +104,7 @@ export function createLegend(state, cb, { setLens }) {
       .slice(0, 10);
 
     const buildGroup = (title, subtitle, lensId, items) => {
-      if (!items.length) {return null;}
+      if (!items.length) { return null; }
       const sec = document.createElement('section');
       sec.className = 'memory-group';
       const head = document.createElement('div');
@@ -184,7 +184,7 @@ export function createLegend(state, cb, { setLens }) {
    */
   function renderSongsBrowser() {
     const container = $('songs-browser');
-    if (!container) {return;}
+    if (!container) { return; }
 
     const lens = state.activeLens || 'all';
     const allTracks = state.nodes

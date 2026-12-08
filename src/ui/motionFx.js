@@ -38,7 +38,7 @@ export function springIn(element, { y = 10, scale = 0.98, opacity = 0, visualDur
  * Smooth spring transition when entering a modal dialog or popover.
  */
 export function animateDialogIn(dialogEl) {
-  if (!dialogEl || isReducedMotion()) {return;}
+  if (!dialogEl || isReducedMotion()) { return; }
   animate(
     dialogEl,
     {
@@ -56,7 +56,7 @@ export function animateDialogIn(dialogEl) {
  * Smooth spring exit for dialogs before closing.
  */
 export async function animateDialogOut(dialogEl) {
-  if (!dialogEl || isReducedMotion()) {return;}
+  if (!dialogEl || isReducedMotion()) { return; }
   try {
     const anim = animate(
       dialogEl,
@@ -80,7 +80,7 @@ export async function animateDialogOut(dialogEl) {
  * Smooth transition between the Cluster/Memories/Songs explorer view and Detail view.
  */
 export function transitionViews(leavingView, enteringView, direction = 'forward') {
-  if (!leavingView || !enteringView) {return;}
+  if (!leavingView || !enteringView) { return; }
   if (isReducedMotion()) {
     leavingView.hidden = true;
     enteringView.hidden = false;
@@ -115,9 +115,9 @@ export function transitionViews(leavingView, enteringView, direction = 'forward'
  * Staggered spring entrance for list items (clusters, songs, memories).
  */
 export function staggerRevealItems(container, itemSelector = 'li', { limit = 24, staggerDelay = 0.02 } = {}) {
-  if (!container || isReducedMotion()) {return;}
+  if (!container || isReducedMotion()) { return; }
   const items = [...container.querySelectorAll(itemSelector)].slice(0, limit);
-  if (!items.length) {return;}
+  if (!items.length) { return; }
 
   items.forEach(item => {
     item.style.opacity = '0';
@@ -141,9 +141,9 @@ export function staggerRevealItems(container, itemSelector = 'li', { limit = 24,
  * Animates the year-by-year sparkbar chart rising up on render.
  */
 export function animateSparkbars(chartEl) {
-  if (!chartEl || isReducedMotion()) {return;}
+  if (!chartEl || isReducedMotion()) { return; }
   const fills = chartEl.querySelectorAll('.year-bar-fill');
-  if (!fills.length) {return;}
+  if (!fills.length) { return; }
 
   fills.forEach(fill => {
     fill.style.transformOrigin = 'bottom';
@@ -166,7 +166,7 @@ export function animateSparkbars(chartEl) {
  * Attaches tactile Motion spring press feedback across interactive UI elements.
  */
 export function attachPressFeedback(target, { scale = 0.96 } = {}) {
-  if (isReducedMotion()) {return;}
+  if (isReducedMotion()) { return; }
   try {
     press(target, (element) => {
       animate(element, { transform: `scale(${scale})` }, { duration: 0.09, ease: 'ease-out' });

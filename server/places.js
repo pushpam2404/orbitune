@@ -18,7 +18,7 @@ export const isPurePlaceTag = (tag) => tagToCountry(tag) !== null;
  */
 export function tagsContradictCountry(tags, knownCountries) {
   const known = new Set((knownCountries || []).map(c => tagToCountry(c)).filter(Boolean));
-  if (!known.size) {return false;}
+  if (!known.size) { return false; }
   const tagged = (tags || []).map(tagToCountry).filter(Boolean);
   return tagged.length > 0 && tagged.every(c => !known.has(c));
 }

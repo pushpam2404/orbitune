@@ -16,7 +16,7 @@ export const apiRouter = express.Router();
 // Genre catalogue (Wikidata + MusicBrainz). Same for everyone, so the CDN caches it.
 apiRouter.get('/genre-vocabulary', async (req, res) => {
   const vocabulary = await getGenreVocabulary();
-  if (!vocabulary) {return res.status(503).json({ error: 'Genre catalogue unavailable right now.' });}
+  if (!vocabulary) { return res.status(503).json({ error: 'Genre catalogue unavailable right now.' }); }
   res.set('Cache-Control', 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800');
   res.json(vocabulary);
 });
@@ -53,7 +53,7 @@ apiRouter.get('/auth/callback', async (req, res) => {
   const expectedState = parseCookies(req)[STATE_COOKIE];
   setCookie(req, res, STATE_COOKIE, '', { maxAgeSec: 0 });
 
-  if (error) {return res.redirect('/?auth_error=' + encodeURIComponent(String(error)));}
+  if (error) { return res.redirect('/?auth_error=' + encodeURIComponent(String(error))); }
   if (!code || !state || state !== expectedState) {
     return res.redirect('/?auth_error=' + encodeURIComponent('OAuth state mismatch; please try connecting again.'));
   }
