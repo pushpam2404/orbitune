@@ -8,7 +8,6 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
   rules: {
-    'eslint/no-console': 'off',
     'eslint/no-promise-executor-return': 'off',
     'eslint/no-useless-assignment': 'off',
     'eslint/prefer-const': 'off',
@@ -29,5 +28,22 @@ export default defineConfig({
     'unicorn/prefer-node-protocol': 'off',
     'unicorn/prefer-number-properties': 'off',
     'unicorn/prefer-string-replace-all': 'off'
-  }
+  },
+  overrides: [
+    {
+      files: [
+        'server/**/*.js',
+        'tests/tastes/**/*.mjs',
+        'src/api/artistMetaCache.js',
+        'src/api/backendClient.js',
+        'src/app/enrichment.js',
+        'src/app/universe.js',
+        'src/main.js'
+      ],
+      rules: {
+        // Deliberate server/CLI logs and client warning/error diagnostics.
+        'eslint/no-console': 'off'
+      }
+    }
+  ]
 });
