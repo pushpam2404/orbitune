@@ -55,7 +55,7 @@ async function queryMusicBrainz(spotifyIds, signal) {
   (search.artists || []).forEach(a => {
     const spotifyId = mbidToSpotify.get(a.id);
     if (!spotifyId) { return; }
-    let country = null;
+    let country;
     try {
       country = a.country ? regionNames.of(a.country) : null;
     } catch {
@@ -148,7 +148,7 @@ export async function searchMusicBrainzByTrack(artists, budgetMs) {
     (search.artists || []).forEach(m => {
       const id = mbidFor.get(m.id);
       if (!id) { return; }
-      let country = null;
+      let country;
       try { country = m.country ? regionNames.of(m.country) : null; } catch { country = null; }
       metaById.set(id, { mbid: m.id, country, area: m.area?.name || null, tags: usefulTags(m.tags, m.name, { max: 8 }) });
     });

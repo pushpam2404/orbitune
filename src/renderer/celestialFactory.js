@@ -737,8 +737,8 @@ export class CelestialFactory {
 
         nodes.forEach(n => {
           const inCluster = inClusterSet.has(n.id);
-          let target = 0.0;
-          let scale = 0.0;
+          let target;
+          let scale;
           let roleCode = 0;
 
           if (n.id === activeNode.id) {

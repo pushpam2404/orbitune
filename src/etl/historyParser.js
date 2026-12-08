@@ -200,7 +200,7 @@ function computeTemporalProfile(entry, refTs, kind = 'track') {
     shortBadge = peakEra;
   }
 
-  let memoryNote = '';
+  let memoryNote;
   const relLast = formatRelativeDays(daysSinceLast);
   if (fullPlays === 0) {
     memoryNote = `Brief/skipped play (${totalOccurrences}×) in ${firstEra} (last seen ${formatMonthYear(lastTs)}).`;
