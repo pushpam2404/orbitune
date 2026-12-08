@@ -8,7 +8,6 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
   rules: {
-    'eslint/prefer-const': 'off',
     'import/no-namespace': 'off',
     'quality/no-array-filter-map': 'off',
     'quality/no-conditional-empty-object-spread': 'off',

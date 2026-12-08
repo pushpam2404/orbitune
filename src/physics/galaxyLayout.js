@@ -97,7 +97,7 @@ function resolveArtistCollisions(artists, iterations = 18) {
         let dz = b.position.z - a.position.z;
         if (Math.abs(dz) >= minDist) { continue; }
 
-        let distSq = dx * dx + dy * dy + dz * dz;
+        const distSq = dx * dx + dy * dy + dz * dz;
 
         if (distSq < minDist * minDist) {
           moved = true;
