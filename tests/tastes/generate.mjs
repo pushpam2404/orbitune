@@ -13,7 +13,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const personas = JSON.parse(fs.readFileSync(path.join(here, 'personas.json')));
 delete personas._note;
 
-const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 async function lastfm(method, params) {
   const q = new URLSearchParams({ method, api_key: KEY, format: 'json', ...params });
   for (let attempt = 0; attempt < 3; attempt++) {

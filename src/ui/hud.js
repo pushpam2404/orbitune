@@ -411,7 +411,7 @@ export class Hud {
     });
     // A dropped folder arrives as one entry, not its files, so walk directories ourselves.
     const readEntry = (entry) => new Promise((resolve) => {
-      if (entry.isFile) { return entry.file((f) => resolve([f]), () => resolve([])); }
+      if (entry.isFile) { entry.file((f) => resolve([f]), () => resolve([])); return; }
       const reader = entry.createReader();
       const all = [];
       const next = () => reader.readEntries(async (batch) => {

@@ -15,8 +15,8 @@ const HISTORY_KEY = 'imported_history_summary_v1';
 const SNAPSHOT_KEY = 'imported_universe_snapshot_v1';
 
 function openDb(name = DB_NAME) {
+  if (typeof indexedDB === 'undefined') { return Promise.reject(new Error('IndexedDB unavailable')); }
   return new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') { return reject(new Error('IndexedDB unavailable')); }
     const req = indexedDB.open(name, 1);
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains(STORE_NAME)) {

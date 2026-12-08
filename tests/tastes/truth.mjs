@@ -14,7 +14,7 @@ for (const [name, tags] of Object.entries(personas)) {
     const q = new URLSearchParams({ method: 'tag.gettopartists', tag, limit: '35', api_key: process.env.LASTFM_API_KEY, format: 'json' });
     const json = await (await fetch(`https://ws.audioscrobbler.com/2.0/?${q}`)).json();
     (json.topartists?.artist || []).forEach(a => { truth[name][a.name] ??= tag; });
-    await new Promise(r => setTimeout(r, 250));
+    await new Promise((r) => { setTimeout(r, 250); });
   }
 }
 fs.writeFileSync(path.join(here, '.cache/truth.json'), JSON.stringify(truth, null, 1));
