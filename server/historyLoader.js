@@ -60,7 +60,7 @@ function findHistoryFiles() {
 
 export function getLocalHistorySummary() {
   const files = findHistoryFiles();
-  if (files.length === 0) return null;
+  if (files.length === 0) {return null;}
 
   const mtimeKey = files.map(f => {
     try {
@@ -81,7 +81,7 @@ export function getLocalHistorySummary() {
     try {
       const raw = JSON.parse(fs.readFileSync(f.fullPath, 'utf8'));
       if (Array.isArray(raw)) {
-        for (let i = 0; i < raw.length; i++) allEvents.push(raw[i]);
+        for (let i = 0; i < raw.length; i++) {allEvents.push(raw[i]);}
         loadedFiles.push(f.name);
       }
     } catch (err) {
@@ -89,7 +89,7 @@ export function getLocalHistorySummary() {
     }
   }
 
-  if (allEvents.length === 0) return null;
+  if (allEvents.length === 0) {return null;}
 
   const summary = parseStreamingEvents(allEvents);
   summary.sourceFolder = files[0].folder;
@@ -102,7 +102,7 @@ export function getLocalHistorySummary() {
 
 export function getLocalHistoryStatus() {
   const summary = getLocalHistorySummary();
-  if (!summary) return { available: false };
+  if (!summary) {return { available: false };}
   return {
     available: true,
     sourceFolder: summary.sourceFolder,

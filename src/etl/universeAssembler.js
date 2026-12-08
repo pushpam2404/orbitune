@@ -43,7 +43,7 @@ export const cleanMetaList = (list, max) =>
 export function listenedTogether(saved, recent, includedIds, historyPairs = [], artistIdByNorm = new Map()) {
   const together = new Map();
   const addPair = (x, y, w) => {
-    if (!x || !y || x === y || !includedIds.has(x) || !includedIds.has(y)) return;
+    if (!x || !y || x === y || !includedIds.has(x) || !includedIds.has(y)) {return;}
     const k = x < y ? `${x}|${y}` : `${y}|${x}`;
     together.set(k, (together.get(k) || 0) + w);
   };
@@ -54,7 +54,7 @@ export function listenedTogether(saved, recent, includedIds, historyPairs = [], 
     for (let i = 0; i < items.length; i++) {
       for (let d = 1; d <= window && i + d < items.length; d++) {
         const b = items[i + d];
-        if (Math.abs(items[i].t - b.t) > maxGapMs) break;
+        if (Math.abs(items[i].t - b.t) > maxGapMs) {break;}
         items[i].ids.forEach(x => b.ids.forEach(y => addPair(x, y, 1 / d)));
       }
     }
@@ -64,12 +64,12 @@ export function listenedTogether(saved, recent, includedIds, historyPairs = [], 
 
   if (Array.isArray(historyPairs)) {
     for (const entry of historyPairs) {
-      if (!Array.isArray(entry) || entry.length < 2) continue;
+      if (!Array.isArray(entry) || entry.length < 2) {continue;}
       const [pairKey, weight] = entry;
       const [normA, normB] = String(pairKey).split('|');
       const idA = artistIdByNorm.get(normA);
       const idB = artistIdByNorm.get(normB);
-      if (idA && idB) addPair(idA, idB, Number(weight) || 1);
+      if (idA && idB) {addPair(idA, idB, Number(weight) || 1);}
     }
   }
   return together;
@@ -112,10 +112,10 @@ export function mergeSignalsAndRank({
 
   const registerArtist = (artistObj, isFromSpotifyApi = false) => {
     const norm = normalizeArtistKey(artistObj.name);
-    if (!norm) return null;
+    if (!norm) {return null;}
     const existingId = artistIdByNorm.get(norm);
     if (existingId) {
-      if (isFromSpotifyApi) spotifyApiArtistIds.add(existingId);
+      if (isFromSpotifyApi) {spotifyApiArtistIds.add(existingId);}
       const cur = artistsById.get(existingId);
       if (cur && (!cur.images?.length && artistObj.images?.length)) {
         artistsById.set(existingId, { ...cur, ...artistObj, id: existingId });
@@ -123,7 +123,7 @@ export function mergeSignalsAndRank({
       return existingId;
     }
     const id = artistObj.id || makeHistoryId('artist', norm);
-    if (isFromSpotifyApi) spotifyApiArtistIds.add(id);
+    if (isFromSpotifyApi) {spotifyApiArtistIds.add(id);}
     artistsById.set(id, { ...artistObj, id, genres: artistObj.genres || [] });
     artistIdByNorm.set(norm, id);
     return id;
@@ -133,25 +133,25 @@ export function mergeSignalsAndRank({
     const w = RANGE_WEIGHTS[ranges[ri]];
     (list || []).forEach((a, rank) => {
       const id = registerArtist(a, true);
-      if (!id) return;
+      if (!id) {return;}
       addArtistScore(id, w * 3000 * Math.pow(0.96, rank));
-      if (!artistRanks.has(id)) artistRanks.set(id, {});
+      if (!artistRanks.has(id)) {artistRanks.set(id, {});}
       artistRanks.get(id)[ranges[ri]] = rank + 1;
     });
   });
 
   const addTrack = (t, score, source, isFromSpotifyApi = false) => {
-    if (!t || !t.id || t.is_local || !t.artists?.length) return;
+    if (!t || !t.id || t.is_local || !t.artists?.length) {return;}
     const primaryName = t.artists[0].name;
     const normArtist = normalizeArtistKey(primaryName);
     const cleaned = cleanTrackTitle(t.name);
-    if (!normArtist || !cleaned) return;
+    if (!normArtist || !cleaned) {return;}
 
     const resolvedArtists = t.artists.map(a => {
       const aId = registerArtist(a, isFromSpotifyApi);
       return { ...a, id: aId };
     }).filter(a => a.id);
-    if (!resolvedArtists.length) return;
+    if (!resolvedArtists.length) {return;}
 
     const key = `${normArtist}|${cleaned}`;
     let id = canonicalTrackByArtistAndTitle.get(key);
@@ -186,10 +186,10 @@ export function mergeSignalsAndRank({
     }
     trackScore.set(id, (trackScore.get(id) || 0) + score);
     const src = trackSources.get(id);
-    if (source.range) src.ranks[source.range] = Math.min(src.ranks[source.range] || Infinity, source.rank);
-    if (source.liked) src.liked = true;
-    if (source.recent) src.recentPlays++;
-    if (source.history) src.history = source.history;
+    if (source.range) {src.ranks[source.range] = Math.min(src.ranks[source.range] || Infinity, source.rank);}
+    if (source.liked) {src.liked = true;}
+    if (source.recent) {src.recentPlays++;}
+    if (source.history) {src.history = source.history;}
   };
 
   topTracksByRange.forEach((list, ri) => {
@@ -216,7 +216,7 @@ export function mergeSignalsAndRank({
         name: hArtist.name,
         genres: []
       }, false);
-      if (!id) continue;
+      if (!id) {continue;}
 
       addArtistScore(id, Math.max(1, hArtist.plays) * HISTORY_ARTIST_PLAY_SCORE);
       artistHistoryById.set(id, {
@@ -244,7 +244,7 @@ export function mergeSignalsAndRank({
   if (historySummary && Array.isArray(historySummary.tracks) && !filterHistoryOut) {
     for (const hTrack of historySummary.tracks) {
       const primaryArtistId = artistIdByNorm.get(hTrack.normArtist);
-      if (!primaryArtistId) continue;
+      if (!primaryArtistId) {continue;}
 
       const key = `${hTrack.normArtist}|${hTrack.cleanName}`;
       const existingTrackId = canonicalTrackByArtistAndTitle.get(key);
@@ -252,7 +252,7 @@ export function mergeSignalsAndRank({
       const featArtists = (hTrack.featArtistNames || [])
         .map(fn => {
           const normFeat = normalizeArtistKey(fn);
-          if (!normFeat) return null;
+          if (!normFeat) {return null;}
           const fId = artistIdByNorm.get(normFeat) || registerArtist({
             id: makeHistoryId('artist', normFeat),
             name: fn,
@@ -305,12 +305,12 @@ export function mergeSignalsAndRank({
   const signatureTrack = new Map();
   topTracks.forEach(t => {
     const primary = t.artists[0]?.id;
-    if (primary && !signatureTrack.has(primary)) signatureTrack.set(primary, t.name);
+    if (primary && !signatureTrack.has(primary)) {signatureTrack.set(primary, t.name);}
   });
   includedArtists.forEach(a => {
     if (!signatureTrack.has(a.id)) {
       const h = artistHistoryById.get(a.id);
-      if (h?.topTrackName) signatureTrack.set(a.id, h.topTrackName);
+      if (h?.topTrackName) {signatureTrack.set(a.id, h.topTrackName);}
     }
   });
 
@@ -415,9 +415,9 @@ export function assembleUniverseFromSignals(
       const found = enriched.meta.get(a.id) || { g: [], c: [] };
       genres = found.g || [];
       countries = found.c || [];
-      if (genres.length) genreSource.enriched++;
-      else genreSource.none++;
-      if (enriched.done.has(a.id)) artistMeta[a.id] = toCacheEntryFn(found);
+      if (genres.length) {genreSource.enriched++;}
+      else {genreSource.none++;}
+      if (enriched.done.has(a.id)) {artistMeta[a.id] = toCacheEntryFn(found);}
     }
     rawTags.set(a.id, genres);
     const unverifiedTags = Boolean((known && isFreshMetaFn(known) && !(a.genres || []).length ? known : enriched.meta.get(a.id))?.u);
@@ -427,7 +427,7 @@ export function assembleUniverseFromSignals(
   // Which tags are genres: catalogue, languages, places, and a coherence test for the
   // rest (src/etl/genreSignals.js). Re-run on every load, so cached tags benefit too.
   const { genresById, countriesById, nameable } = selectGenreTags(rawTags, vocabulary);
-  if (!vocabulary) diagnostics.warnings.push('Genre catalogue unavailable; every tag was treated as a genre.');
+  if (!vocabulary) {diagnostics.warnings.push('Genre catalogue unavailable; every tag was treated as a genre.');}
   includedArtists.forEach(a => {
     const f = artistFeatures.get(a.id);
     const genres = (genresById.get(a.id) || []).slice(0, MAX_GENRES_PER_ARTIST);
@@ -524,8 +524,8 @@ export function assembleUniverseFromSignals(
   const clusterTracksMap = new Map();
   tracks.forEach(t => {
     const cId = artistClusterMap.get(t.artistId);
-    if (!cId) return;
-    if (!clusterTracksMap.has(cId)) clusterTracksMap.set(cId, []);
+    if (!cId) {return;}
+    if (!clusterTracksMap.has(cId)) {clusterTracksMap.set(cId, []);}
     clusterTracksMap.get(cId).push(t);
   });
 
@@ -539,19 +539,19 @@ export function assembleUniverseFromSignals(
 
     c.members.forEach(aId => {
       const h = artistHistoryById.get(aId);
-      if (!h) return;
+      if (!h) {return;}
       totalHistPlays += h.plays || 0;
       totalHistMinutes += h.minutes || 0;
-      if (h.tags?.includes('past_fav')) pastFavCount++;
-      if (h.tags?.includes('dormant')) dormantCount++;
+      if (h.tags?.includes('past_fav')) {pastFavCount++;}
+      if (h.tags?.includes('dormant')) {dormantCount++;}
       Object.entries(h.byYear || {}).forEach(([y, count]) => {
         byYear[y] = (byYear[y] || 0) + count;
       });
     });
 
     cTracks.forEach(t => {
-      if (t.history?.tags?.includes('past_fav')) pastFavCount++;
-      if (t.history?.tags?.includes('dormant')) dormantCount++;
+      if (t.history?.tags?.includes('past_fav')) {pastFavCount++;}
+      if (t.history?.tags?.includes('dormant')) {dormantCount++;}
     });
 
     let peakYear = null;

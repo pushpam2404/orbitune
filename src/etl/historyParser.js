@@ -45,7 +45,7 @@ export function makeHistoryId(prefix, key) {
 
 /** Extracts featured artist names from track titles like "Song (feat. Artist B & Artist C)". */
 export function extractFeaturedArtists(trackName, primaryArtist) {
-  if (!trackName) return [];
+  if (!trackName) {return [];}
   const matches = [];
   const regex = /[([](?:feat\.?|ft\.?|featuring|with)\s+([^)\]]+)[)\]]/gi;
   let m;
@@ -71,20 +71,20 @@ export function eraLabelFromTs(ts) {
 }
 
 export function formatMonthYear(tsOrIso) {
-  if (!tsOrIso) return '';
+  if (!tsOrIso) {return '';}
   const d = new Date(tsOrIso);
-  if (!Number.isFinite(d.getTime())) return '';
+  if (!Number.isFinite(d.getTime())) {return '';}
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   return `${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
 export function formatRelativeDays(days) {
-  if (!Number.isFinite(days) || days < 0) return '';
-  if (days === 0) return 'today';
-  if (days === 1) return 'yesterday';
-  if (days < 30) return `${days} days ago`;
+  if (!Number.isFinite(days) || days < 0) {return '';}
+  if (days === 0) {return 'today';}
+  if (days === 1) {return 'yesterday';}
+  if (days < 30) {return `${days} days ago`;}
   const months = Math.round(days / 30.4);
-  if (months < 12) return `${months} month${months === 1 ? '' : 's'} ago`;
+  if (months < 12) {return `${months} month${months === 1 ? '' : 's'} ago`;}
   const years = (days / 365.25).toFixed(1).replace(/\.0$/, '');
   return `${years} year${years === '1' ? '' : 's'} ago`;
 }
@@ -153,22 +153,22 @@ export function computeTemporalProfile(entry, refTs, kind = 'track') {
   const isEarlyEra = fullPlays >= 2 && Number(peakYear) <= refYear - 1 && (byYear[refYear] || 0) <= Math.max(2, plays * 0.15);
 
   const tags = [];
-  if (isPastFav) tags.push('past_fav');
-  if (isDormant) tags.push('dormant');
-  if (isCurrentRotation) tags.push('current_rotation');
-  if (isAllTimeStaple) tags.push('all_time_staple');
-  if (isEarlyEra) tags.push('early_era');
+  if (isPastFav) {tags.push('past_fav');}
+  if (isDormant) {tags.push('dormant');}
+  if (isCurrentRotation) {tags.push('current_rotation');}
+  if (isAllTimeStaple) {tags.push('all_time_staple');}
+  if (isEarlyEra) {tags.push('early_era');}
 
   for (const y of activeYears) {
     const share = byYear[y] / plays;
     if (byYear[y] >= (kind === 'artist' ? 3 : 2) || share >= 0.25) {
-      if (Number(y) <= 2022) tags.push('era_2020_2022');
-      else tags.push(`era_${y}`);
+      if (Number(y) <= 2022) {tags.push('era_2020_2022');}
+      else {tags.push(`era_${y}`);}
     }
   }
   // Years up to 2022 share one era lens, so only later years get an "Early" lens.
   const [eraPart, eraYear] = peakEra.split(' ');
-  if (eraPart === 'Early' && Number(eraYear) > 2022) tags.push(`early_${eraYear}`);
+  if (eraPart === 'Early' && Number(eraYear) > 2022) {tags.push(`early_${eraYear}`);}
 
   let status = 'casual';
   let statusLabel = `Heard in ${peakEra}`;
@@ -263,7 +263,7 @@ export function parseStreamingEvents(rawEvents) {
 
   for (let i = 0; i < rawEvents.length; i++) {
     const r = rawEvents[i];
-    if (!r || typeof r !== 'object') continue;
+    if (!r || typeof r !== 'object') {continue;}
 
     const artistName = (r.master_metadata_album_artist_name || r.artistName || '').trim();
     const trackName = (r.master_metadata_track_name || r.trackName || '').trim();
@@ -271,19 +271,19 @@ export function parseStreamingEvents(rawEvents) {
     const tsRaw = String(r.ts || r.endTime || '');
 
     // Date.parse is lenient enough to turn "not a date" into the year 2000, so check the shape first.
-    if (!artistName || !trackName || !/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(tsRaw)) continue;
+    if (!artistName || !trackName || !/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(tsRaw)) {continue;}
     const t = Date.parse(tsRaw.includes('T') ? tsRaw : `${tsRaw.replace(' ', 'T')}:00Z`);
-    if (!Number.isFinite(t)) continue;
+    if (!Number.isFinite(t)) {continue;}
 
     const dedupKey = `${t}|${artistName}|${trackName}`;
-    if (seenEvents.has(dedupKey)) continue;
+    if (seenEvents.has(dedupKey)) {continue;}
     seenEvents.add(dedupKey);
 
-    if (t > maxTs) maxTs = t;
-    if (t < minTs) minTs = t;
+    if (t > maxTs) {maxTs = t;}
+    if (t < minTs) {minTs = t;}
 
     const isFull = msPlayed >= MIN_MS_FULL_STREAM;
-    if (isFull) fullPlayCount++;
+    if (isFull) {fullPlayCount++;}
 
     const uri = typeof r.spotify_track_uri === 'string' ? r.spotify_track_uri : null;
     const spotifyTrackId = uri && uri.startsWith('spotify:track:') ? uri.slice('spotify:track:'.length) : null;
@@ -333,11 +333,11 @@ export function parseStreamingEvents(rawEvents) {
 
     const year = String(new Date(ev.t).getUTCFullYear());
     const era = eraLabelFromTs(ev.t);
-    if (ev.isFull) yearsTotal[year] = (yearsTotal[year] || 0) + 1;
+    if (ev.isFull) {yearsTotal[year] = (yearsTotal[year] || 0) + 1;}
 
     const normArtist = normalizeArtistKey(ev.artistName);
     const cleanedTrack = cleanTrackTitle(ev.trackName);
-    if (!normArtist || !cleanedTrack) continue;
+    if (!normArtist || !cleanedTrack) {continue;}
 
     // 1. Aggregate primary artist (all artists in records are retained)
     let aEntry = artistsMap.get(normArtist);
@@ -359,12 +359,12 @@ export function parseStreamingEvents(rawEvents) {
       artistsMap.set(normArtist, aEntry);
     }
     aEntry.rawCount += 1;
-    if (ev.isFull) aEntry.plays += 1;
+    if (ev.isFull) {aEntry.plays += 1;}
     aEntry.totalMs += ev.ms;
-    if (ev.t < aEntry.firstTs) aEntry.firstTs = ev.t;
-    if (ev.t > aEntry.lastTs) aEntry.lastTs = ev.t;
-    if (ev.isFull && ev.t >= recent60Cutoff) aEntry.recent60dPlays += 1;
-    if (ev.isFull && ev.t >= recent120Cutoff) aEntry.recent120dPlays += 1;
+    if (ev.t < aEntry.firstTs) {aEntry.firstTs = ev.t;}
+    if (ev.t > aEntry.lastTs) {aEntry.lastTs = ev.t;}
+    if (ev.isFull && ev.t >= recent60Cutoff) {aEntry.recent60dPlays += 1;}
+    if (ev.isFull && ev.t >= recent120Cutoff) {aEntry.recent120dPlays += 1;}
     const playInc = ev.isFull ? 1 : (aEntry.plays === 0 ? 1 : 0);
     if (playInc) {
       aEntry.byYear[year] = (aEntry.byYear[year] || 0) + 1;
@@ -397,13 +397,13 @@ export function parseStreamingEvents(rawEvents) {
       tracksMap.set(trackKey, tEntry);
     }
     tEntry.rawCount += 1;
-    if (ev.isFull) tEntry.plays += 1;
+    if (ev.isFull) {tEntry.plays += 1;}
     tEntry.totalMs += ev.ms;
-    if (!tEntry.spotifyTrackId && ev.spotifyTrackId) tEntry.spotifyTrackId = ev.spotifyTrackId;
-    if (ev.t < tEntry.firstTs) tEntry.firstTs = ev.t;
-    if (ev.t > tEntry.lastTs) tEntry.lastTs = ev.t;
-    if (ev.isFull && ev.t >= recent60Cutoff) tEntry.recent60dPlays += 1;
-    if (ev.isFull && ev.t >= recent120Cutoff) tEntry.recent120dPlays += 1;
+    if (!tEntry.spotifyTrackId && ev.spotifyTrackId) {tEntry.spotifyTrackId = ev.spotifyTrackId;}
+    if (ev.t < tEntry.firstTs) {tEntry.firstTs = ev.t;}
+    if (ev.t > tEntry.lastTs) {tEntry.lastTs = ev.t;}
+    if (ev.isFull && ev.t >= recent60Cutoff) {tEntry.recent60dPlays += 1;}
+    if (ev.isFull && ev.t >= recent120Cutoff) {tEntry.recent120dPlays += 1;}
     const tInc = ev.isFull ? 1 : (tEntry.plays === 0 ? 1 : 0);
     if (tInc) {
       tEntry.byYear[year] = (tEntry.byYear[year] || 0) + 1;
@@ -415,9 +415,9 @@ export function parseStreamingEvents(rawEvents) {
     const wBase = ev.isFull ? 1.0 : 0.4;
     for (let d = 1; d <= SESSION_WINDOW && i + d < validEvents.length; d++) {
       const nextEv = validEvents[i + d];
-      if (nextEv.t - ev.t > SESSION_GAP_MS) break;
+      if (nextEv.t - ev.t > SESSION_GAP_MS) {break;}
       const nextNorm = normalizeArtistKey(nextEv.artistName);
-      if (!nextNorm || nextNorm === normArtist) continue;
+      if (!nextNorm || nextNorm === normArtist) {continue;}
       const pairKey = normArtist < nextNorm ? `${normArtist}|${nextNorm}` : `${nextNorm}|${normArtist}`;
       togetherCounts.set(pairKey, (togetherCounts.get(pairKey) || 0) + wBase / d);
     }
@@ -461,8 +461,8 @@ export function parseStreamingEvents(rawEvents) {
   const artistBestPairs = new Map();
   for (const [k, w] of togetherCounts) {
     const [a, b] = k.split('|');
-    if (!artistBestPairs.has(a)) artistBestPairs.set(a, []);
-    if (!artistBestPairs.has(b)) artistBestPairs.set(b, []);
+    if (!artistBestPairs.has(a)) {artistBestPairs.set(a, []);}
+    if (!artistBestPairs.has(b)) {artistBestPairs.set(b, []);}
     artistBestPairs.get(a).push([k, w]);
     artistBestPairs.get(b).push([k, w]);
   }
@@ -482,10 +482,10 @@ export function parseStreamingEvents(rawEvents) {
   const finalPairsMap = new Map();
   guaranteedKeys.forEach(k => {
     const w = togetherCounts.get(k);
-    if (w) finalPairsMap.set(k, w);
+    if (w) {finalPairsMap.set(k, w);}
   });
   for (const [k, w] of sortedPairs) {
-    if (finalPairsMap.size >= 65000) break;
+    if (finalPairsMap.size >= 65000) {break;}
     finalPairsMap.set(k, w);
   }
 

@@ -15,11 +15,11 @@ const RANGE_ORDER = ['long_term', 'medium_term', 'short_term'];
 function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
   Object.entries(props).forEach(([k, v]) => {
-    if (v === undefined || v === null) return;
-    if (k === 'class') node.className = v;
-    else if (k === 'text') node.textContent = v;
-    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
-    else node.setAttribute(k, v);
+    if (v === undefined || v === null) {return;}
+    if (k === 'class') {node.className = v;}
+    else if (k === 'text') {node.textContent = v;}
+    else if (k.startsWith('on')) {node.addEventListener(k.slice(2), v);}
+    else {node.setAttribute(k, v);}
   });
   [].concat(children).filter(Boolean).forEach(c => node.append(c));
   return node;
@@ -28,14 +28,14 @@ function el(tag, props = {}, children = []) {
 export const plural = (n, one, many = `${one}s`) => `${Number(n || 0).toLocaleString()} ${n === 1 ? one : many}`;
 
 function formatDuration(ms) {
-  if (!ms) return '';
+  if (!ms) {return '';}
   const s = Math.round(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
 function formatListeningTime(minutes) {
-  if (!minutes) return '';
-  if (minutes < 60) return `${minutes} min`;
+  if (!minutes) {return '';}
+  if (minutes < 60) {return `${minutes} min`;}
   const hrs = (minutes / 60).toFixed(1).replace(/\.0$/, '');
   return `${hrs} hr${hrs === '1' ? '' : 's'}`;
 }
@@ -48,22 +48,22 @@ function section(title, content) {
 export function itemMetaLabel(item) {
   const h = item.history;
   const parts = [];
-  if (h?.plays) parts.push(`${h.plays.toLocaleString()}×`);
+  if (h?.plays) {parts.push(`${h.plays.toLocaleString()}×`);}
   if (h?.shortBadge) {
     parts.push(h.shortBadge);
   } else {
     const ranks = item.ranks || {};
     const best = RANGE_ORDER.map(r => ranks[r] && { r, rank: ranks[r] }).filter(Boolean).sort((a, b) => a.rank - b.rank)[0];
-    if (best) parts.push(`#${best.rank} ${RANGE_LABEL[best.r]}`);
-    else if (item.liked) parts.push('Liked');
-    else if (item.recentPlays) parts.push('Recent');
+    if (best) {parts.push(`#${best.rank} ${RANGE_LABEL[best.r]}`);}
+    else if (item.liked) {parts.push('Liked');}
+    else if (item.recentPlays) {parts.push('Recent');}
   }
   return parts.join(' · ');
 }
 
 /** Renders the year-by-year bar chart (2020–2026) for a cluster, artist, or song. */
 function renderYearTimeline(byYear, accentColor = '#F4E9C8') {
-  if (!byYear || !Object.keys(byYear).length) return null;
+  if (!byYear || !Object.keys(byYear).length) {return null;}
   const years = ['2020', '2021', '2022', '2023', '2024', '2025', '2026'].filter(y => y in byYear || Number(y) >= 2021);
   const maxPlays = Math.max(1, ...years.map(y => byYear[y] || 0));
 
@@ -87,7 +87,7 @@ function renderYearTimeline(byYear, accentColor = '#F4E9C8') {
 /** Renders temporal memory badges & telemetry card for an artist or song. */
 function renderHistoryCard(node) {
   const h = node.history;
-  if (!h || !h.plays) return null;
+  if (!h || !h.plays) {return null;}
 
   const badges = [];
   if (h.tags?.includes('past_fav')) {
@@ -159,16 +159,16 @@ export class DetailPanel {
       const otherNames = [];
       if (showArtistName) {
         const artist = this.ctx.resolve(t.artistId);
-        if (artist) otherNames.push(artist.name);
+        if (artist) {otherNames.push(artist.name);}
       } else if (currentArtistId) {
         if (t.artistId && t.artistId !== currentArtistId) {
           const primary = this.ctx.resolve(t.artistId);
-          if (primary) otherNames.push(primary.name);
+          if (primary) {otherNames.push(primary.name);}
         }
         (t.featArtistIds || []).forEach(fId => {
           if (fId !== currentArtistId) {
             const fa = this.ctx.resolve(fId);
-            if (fa && !otherNames.includes(fa.name)) otherNames.push(fa.name);
+            if (fa && !otherNames.includes(fa.name)) {otherNames.push(fa.name);}
           }
         });
       }
@@ -212,9 +212,9 @@ export class DetailPanel {
   render(node) {
     this.container.replaceChildren();
     this.container.style.setProperty('--node-accent', node.color || '#F4E9C8');
-    if (node.type === 'genre') this.renderCluster(node);
-    else if (node.type === 'artist') this.renderArtist(node);
-    else this.renderSong(node);
+    if (node.type === 'genre') {this.renderCluster(node);}
+    else if (node.type === 'artist') {this.renderArtist(node);}
+    else {this.renderSong(node);}
     this.container.parentElement.scrollTop = 0;
     this.container.querySelectorAll('.year-chart').forEach(animateSparkbars);
   }
@@ -251,9 +251,9 @@ export class DetailPanel {
 
     if (hist?.byYear && Object.keys(hist.byYear).length) {
       const badges = [];
-      if (hist.peakYear) badges.push(el('span', { class: 'memory-badge badge-era', text: `Peak year: ${hist.peakYear}` }));
-      if (hist.pastFavCount) badges.push(el('span', { class: 'memory-badge badge-past-fav', text: `${hist.pastFavCount} past favorites` }));
-      if (hist.dormantCount) badges.push(el('span', { class: 'memory-badge badge-dormant', text: `${hist.dormantCount} dormant` }));
+      if (hist.peakYear) {badges.push(el('span', { class: 'memory-badge badge-era', text: `Peak year: ${hist.peakYear}` }));}
+      if (hist.pastFavCount) {badges.push(el('span', { class: 'memory-badge badge-past-fav', text: `${hist.pastFavCount} past favorites` }));}
+      if (hist.dormantCount) {badges.push(el('span', { class: 'memory-badge badge-dormant', text: `${hist.dormantCount} dormant` }));}
       parts.push(section('Cluster timeline', el('div', { class: 'memory-card' }, [
         badges.length ? el('div', { class: 'memory-badges' }, badges) : null,
         renderYearTimeline(hist.byYear, node.color)
@@ -357,10 +357,10 @@ export class DetailPanel {
       el('p', { class: 'detail-kind', text: node.isBridge ? 'Artist between two clusters' : 'Artist' }),
       el('h2', { class: 'detail-title', text: node.name })
     ];
-    if (clusters.length) parts.push(el('div', { class: 'chips' }, clusters.map(c => this.chipFor(c))));
+    if (clusters.length) {parts.push(el('div', { class: 'chips' }, clusters.map(c => this.chipFor(c))));}
 
     const histCard = renderHistoryCard(node);
-    if (histCard) parts.push(histCard);
+    if (histCard) {parts.push(histCard);}
 
     if (collaborators.length) {
       parts.push(section(`Collaborators in your universe (${collaborators.length})`, el('div', { class: 'chips' }, collaborators.map(c => this.chipFor(c)))));
@@ -375,15 +375,15 @@ export class DetailPanel {
       const recent = tracks.filter(t => t.recentPlays).length;
       const pastFavSongs = tracks.filter(t => t.history?.tags?.includes('past_fav')).length;
       const dormantSongs = tracks.filter(t => t.history?.tags?.includes('dormant')).length;
-      if (charted) reasons.push(`${plural(charted, 'song')} in your top charts`);
-      if (liked) reasons.push(`${plural(liked, 'Liked Song')}`);
-      if (recent) reasons.push(`${plural(recent, 'song')} played recently`);
-      if (pastFavSongs) reasons.push(`${plural(pastFavSongs, 'past-favorite song')} from earlier eras`);
-      if (dormantSongs) reasons.push(`${plural(dormantSongs, 'song')} you haven’t played in 4+ months`);
+      if (charted) {reasons.push(`${plural(charted, 'song')} in your top charts`);}
+      if (liked) {reasons.push(`${plural(liked, 'Liked Song')}`);}
+      if (recent) {reasons.push(`${plural(recent, 'song')} played recently`);}
+      if (pastFavSongs) {reasons.push(`${plural(pastFavSongs, 'past-favorite song')} from earlier eras`);}
+      if (dormantSongs) {reasons.push(`${plural(dormantSongs, 'song')} you haven’t played in 4+ months`);}
       if (!reasons.length && node.history?.plays) {
         reasons.push(`${plural(node.history.plays, 'play')} in your streaming history (${node.history.firstEra} – ${node.history.lastEra})`);
       }
-      if (!reasons.length) reasons.push('Featured on a song you listen to');
+      if (!reasons.length) {reasons.push('Featured on a song you listen to');}
       parts.push(section('Why they’re here', el('ul', { class: 'reason-list' }, reasons.map(r => el('li', { text: r })))));
     }
 
@@ -464,7 +464,7 @@ export class DetailPanel {
     if (featList.length) {
       byChildren.push(' with ');
       featList.forEach((fa, idx) => {
-        if (idx > 0) byChildren.push(', ');
+        if (idx > 0) {byChildren.push(', ');}
         byChildren.push(el('button', { type: 'button', text: fa.name, onclick: () => this.ctx.onSelect(fa) }));
       });
     }
@@ -479,18 +479,18 @@ export class DetailPanel {
     }
 
     const histCard = renderHistoryCard(node);
-    if (histCard) parts.push(histCard);
+    if (histCard) {parts.push(histCard);}
 
     if (!this.ctx.isDemo()) {
       const reasons = RANGE_ORDER
         .filter(r => node.ranks?.[r])
         .map(r => `Top song, ${RANGE_LABEL[r]} (#${node.ranks[r]})`);
-      if (node.liked) reasons.push('In your Liked Songs');
-      if (node.recentPlays) reasons.push(node.recentPlays > 1 ? `Played ${node.recentPlays} times recently` : 'Played recently');
+      if (node.liked) {reasons.push('In your Liked Songs');}
+      if (node.recentPlays) {reasons.push(node.recentPlays > 1 ? `Played ${node.recentPlays} times recently` : 'Played recently');}
       if (node.history?.plays) {
         reasons.push(`Played ${plural(node.history.plays, 'time')} (${formatListeningTime(node.history.minutes)}) in your streaming history`);
       }
-      if (reasons.length) parts.push(section('Why it’s here', el('ul', { class: 'reason-list' }, reasons.map(r => el('li', { text: r })))));
+      if (reasons.length) {parts.push(section('Why it’s here', el('ul', { class: 'reason-list' }, reasons.map(r => el('li', { text: r })))));}
     }
 
     parts.push(this.actions(node));

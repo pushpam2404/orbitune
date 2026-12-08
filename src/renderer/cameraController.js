@@ -23,7 +23,7 @@ export class CameraFlightController {
     const portrait = this.camera.aspect < 1 ? Math.min(1.65, 0.85 / this.camera.aspect) : 1;
 
     const viewDir = new THREE.Vector3().subVectors(this.camera.position, this.controls.target).normalize();
-    if (viewDir.lengthSq() < 0.001) viewDir.set(0, 0.4, 1).normalize();
+    if (viewDir.lengthSq() < 0.001) {viewDir.set(0, 0.4, 1).normalize();}
 
     this.targetLookAt.copy(node.position);
     this.targetCameraPos.copy(node.position).addScaledVector(viewDir, standoffDist * Math.max(1, portrait));
@@ -41,7 +41,7 @@ export class CameraFlightController {
       this.controls.minDistance || 5,
       this.controls.maxDistance || 850
     );
-    if (offset.lengthSq() < 0.001) offset.set(0, 0.4, 1);
+    if (offset.lengthSq() < 0.001) {offset.set(0, 0.4, 1);}
     offset.normalize().multiplyScalar(nextDist);
     this.targetLookAt.copy(baseTarget);
     this.targetCameraPos.copy(baseTarget).add(offset);
@@ -68,7 +68,7 @@ export class CameraFlightController {
     if (this.active) {
       this.camera.position.lerp(this.targetCameraPos, 0.08);
       this.controls.target.lerp(this.targetLookAt, 0.09);
-      if (this.camera.position.distanceTo(this.targetCameraPos) < 0.45) this.active = false;
+      if (this.camera.position.distanceTo(this.targetCameraPos) < 0.45) {this.active = false;}
     } else if (selectedNode) {
       // Keep the selected body centered as it orbits.
       this.controls.target.lerp(selectedNode.position, 0.08);

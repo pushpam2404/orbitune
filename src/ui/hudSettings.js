@@ -24,10 +24,10 @@ export function createSettingsPanel(state, cb) {
     };
     btn.addEventListener('click', () => setOpen(panel.hidden));
     document.addEventListener('pointerdown', (e) => {
-      if (!panel.hidden && !panel.contains(e.target) && e.target !== btn) setOpen(false);
+      if (!panel.hidden && !panel.contains(e.target) && e.target !== btn) {setOpen(false);}
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {setOpen(false);}
     });
 
     ['genres', 'artists', 'tracks', 'edges', 'labels'].forEach(layer => {
@@ -45,19 +45,19 @@ export function createSettingsPanel(state, cb) {
 
     const bindSlider = (id, label, format, onChange) => {
       const input = $(id);
-      if (!input) return;
+      if (!input) {return;}
       const saved = getRaw(`orbitune_${id}`);
-      if (saved !== null) input.value = saved;
+      if (saved !== null) {input.value = saved;}
       // Start the orbit slider paused for people who asked their system for less motion.
       if (id === 'orbit-speed-slider' && input.value === input.defaultValue &&
           window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-        if (getRaw(`orbitune_${id}`) === null) input.value = '0';
+        if (getRaw(`orbitune_${id}`) === null) {input.value = '0';}
       }
       // Only a move of the slider is stored, so the reduced-motion default above never sticks.
       const apply = (event) => {
         const v = Number(input.value);
         const lbl = $(label);
-        if (lbl) lbl.textContent = format(v);
+        if (lbl) {lbl.textContent = format(v);}
         onChange(v);
         if (event?.type === 'input') {
           setRaw(`orbitune_${id}`, input.value);
@@ -87,7 +87,7 @@ export function createSettingsPanel(state, cb) {
   function syncHistoryToggleUI() {
     const histCheckbox = $('toggle-history-songs');
     const includeHistory = !state.spotifyApiOnly && state.layers.historySongs !== false;
-    if (histCheckbox) histCheckbox.checked = includeHistory;
+    if (histCheckbox) {histCheckbox.checked = includeHistory;}
 
     const mergedBtn = $('mode-merged-btn');
     const spotifyOnlyBtn = $('mode-spotify-only-btn');

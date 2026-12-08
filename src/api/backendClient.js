@@ -18,9 +18,9 @@ const INITIAL_CLIENT_ENRICH_CONCURRENCY = 3; // Top 150 artists enriched in para
 const MAX_POST_KNOWN_META = 8000;
 
 export function getCachedSpotifySignals(forceRefresh = false) {
-  if (forceRefresh) return null;
+  if (forceRefresh) {return null;}
   const parsed = getJson(SPOTIFY_SIGNAL_CACHE_KEY);
-  if (!parsed || Date.now() - parsed.timestamp > SPOTIFY_CACHE_TTL_MS) return null;
+  if (!parsed || Date.now() - parsed.timestamp > SPOTIFY_CACHE_TTL_MS) {return null;}
   return parsed.data;
 }
 
@@ -48,7 +48,7 @@ const VOCAB_TTL_MS = 7 * 24 * 60 * 60 * 1000;
  */
 async function loadGenreVocabulary() {
   const stored = getJson(VOCAB_KEY);
-  if (stored?.aliases && Date.now() - stored.fetchedAt < VOCAB_TTL_MS) return stored;
+  if (stored?.aliases && Date.now() - stored.fetchedAt < VOCAB_TTL_MS) {return stored;}
   try {
     const fresh = await requestJson('/api/genre-vocabulary');
     setJson(VOCAB_KEY, fresh); // if storage is full, use it this once
@@ -73,11 +73,11 @@ async function requestJson(url, options) {
 /** Keeps knownMeta payload well under serverless body limits (< 60 KB). */
 function compactKnownMetaForPost(knownMeta = {}) {
   const entries = Object.entries(knownMeta || {});
-  if (entries.length <= MAX_POST_KNOWN_META) return knownMeta;
+  if (entries.length <= MAX_POST_KNOWN_META) {return knownMeta;}
   entries.sort((a, b) => {
     const aHas = Array.isArray(a[1]?.g) && a[1].g.length ? 1 : 0;
     const bHas = Array.isArray(b[1]?.g) && b[1].g.length ? 1 : 0;
-    if (bHas !== aHas) return bHas - aHas;
+    if (bHas !== aHas) {return bHas - aHas;}
     return (Number(b[1]?.t) || 0) - (Number(a[1]?.t) || 0);
   });
   return Object.fromEntries(entries.slice(0, MAX_POST_KNOWN_META));
@@ -153,9 +153,9 @@ async function buildBrowserHistoryUniverse(
             setCachedSpotifySignals(liveSignals);
           }
         }
-        if (res?.diagnostics?.warnings?.length) diagnostics.warnings.push(...res.diagnostics.warnings);
+        if (res?.diagnostics?.warnings?.length) {diagnostics.warnings.push(...res.diagnostics.warnings);}
       } catch (err) {
-        if (!historySummary?.validPlays) throw err;
+        if (!historySummary?.validPlays) {throw err;}
         diagnostics.warnings.push(`Live Spotify fetch unavailable (${err.message}); showing your streaming history universe.`);
       }
     }
@@ -175,7 +175,7 @@ async function buildBrowserHistoryUniverse(
     const batches = [];
     for (let i = 0; i < INITIAL_CLIENT_ENRICH_CONCURRENCY; i++) {
       const slice = state.unknown.slice(i * INITIAL_CLIENT_ENRICH_BATCH, (i + 1) * INITIAL_CLIENT_ENRICH_BATCH);
-      if (slice.length) batches.push(slice);
+      if (slice.length) {batches.push(slice);}
     }
     try {
       const results = await Promise.all(
@@ -188,7 +188,7 @@ async function buildBrowserHistoryUniverse(
           // Artists missing from the reply were not finished (out of time); leave them pending
           // so a later pass retries them rather than remembering a blank.
           const entry = map[a.id];
-          if (!entry) continue;
+          if (!entry) {continue;}
           newlyEnrichedMeta[a.id] = entry;
           mergedKnown[a.id] = entry;
         }

@@ -39,13 +39,13 @@ export function loadDataset(app, rawDataset, { morph = false } = {}) {
   const { state: AppState, scene, factory, layout, cameraController, labelProjector, hud } = app;
   const previous = new Map();
   const previousCluster = new Map();
-  if (morph) AppState.nodes.forEach(n => {
-    if (n.type !== 'track' && n.position) previous.set(n.id, n.position.clone());
-    if (n.type === 'artist') previousCluster.set(n.id, AppState.nodeMap.get(n.primarySunId)?.name);
-  });
+  if (morph) {AppState.nodes.forEach(n => {
+    if (n.type !== 'track' && n.position) {previous.set(n.id, n.position.clone());}
+    if (n.type === 'artist') {previousCluster.set(n.id, AppState.nodeMap.get(n.primarySunId)?.name);}
+  });}
   AppState.rawDataset = rawDataset;
-  AppState.nodes.forEach(n => { if (n.meshGroup?.isObject3D) scene.remove(n.meshGroup); });
-  if (app.edgeGroup) scene.remove(app.edgeGroup);
+  AppState.nodes.forEach(n => { if (n.meshGroup?.isObject3D) {scene.remove(n.meshGroup);} });
+  if (app.edgeGroup) {scene.remove(app.edgeGroup);}
   factory.solarMaterials = [];
   factory.disposeBatches();
   AppState.selectedNode = null;
@@ -58,19 +58,19 @@ export function loadDataset(app, rawDataset, { morph = false } = {}) {
 
   layout.initializeNodePositions(AppState.nodes);
   cameraController.setSceneRadius(layout.boundingRadius);
-  if (morph) startMorph(app, previous, previousCluster);
+  if (morph) {startMorph(app, previous, previousCluster);}
   else {
     app.lastMoves = [];
     showTrails(app, []);
   }
 
-  AppState.nodes.forEach(node => { if (node.type === 'genre') factory.buildGenreSun(node); });
+  AppState.nodes.forEach(node => { if (node.type === 'genre') {factory.buildGenreSun(node);} });
   factory.buildArtistPlanets(AppState.nodes.filter(n => n.type === 'artist'));
   factory.buildTrackSatellites(AppState.nodes.filter(n => n.type === 'track'));
   const edgeData = factory.buildEdgeVisuals(AppState.edges);
   app.edgeGroup = edgeData.edgeLinesGroup;
   AppState.pulseParticles = edgeData.pulseParticles;
-  if (AppState.nodeScaleMultiplier !== 1) AppState.nodes.forEach(n => n.meshGroup?.scale.setScalar(AppState.nodeScaleMultiplier));
+  if (AppState.nodeScaleMultiplier !== 1) {AppState.nodes.forEach(n => n.meshGroup?.scale.setScalar(AppState.nodeScaleMultiplier));}
 
   app.suns = AppState.nodes.filter(n => n.type === 'genre');
   labelProjector.syncLabels(AppState.nodes, (node) => selectNode(app, node));
@@ -78,7 +78,7 @@ export function loadDataset(app, rawDataset, { morph = false } = {}) {
   hud.updateHistoryButtonBadge();
   applyLayerVisibility(app);
   hud.settings.restoreSettings();
-  if (!morph) cameraController.resetOverview();
+  if (!morph) {cameraController.resetOverview();}
 }
 
 export function applyLayerVisibility(app) {
@@ -88,7 +88,7 @@ export function applyLayerVisibility(app) {
   const hasSpotifyItems = AppState.nodes.some(n => n.fromSpotifyApi);
 
   AppState.nodes.forEach(n => {
-    if (!n.meshGroup) return;
+    if (!n.meshGroup) {return;}
     let vis = Boolean(show[n.type]);
     if (vis && !includeHistoryItems && hasSpotifyItems && n.historyOnly) {
       vis = false;
@@ -96,12 +96,12 @@ export function applyLayerVisibility(app) {
     n.meshGroup.visible = vis;
   });
 
-  if (factory.trackMesh) factory.trackMesh.visible = AppState.layers.tracks;
-  if (factory.artistMesh) factory.artistMesh.visible = factory.artistDecor.visible = AppState.layers.artists;
-  if (app.edgeGroup) app.edgeGroup.visible = AppState.layers.edges;
+  if (factory.trackMesh) {factory.trackMesh.visible = AppState.layers.tracks;}
+  if (factory.artistMesh) {factory.artistMesh.visible = factory.artistDecor.visible = AppState.layers.artists;}
+  if (app.edgeGroup) {app.edgeGroup.visible = AppState.layers.edges;}
   factory.focusKey = null;
   hud.legend.renderClusters(app.suns);
-  if (AppState.rawDataset && !AppState.isDemo) updateUniverseCaption(app, AppState.rawDataset);
+  if (AppState.rawDataset && !AppState.isDemo) {updateUniverseCaption(app, AppState.rawDataset);}
 }
 
 export function loadDemo(app) {
@@ -163,7 +163,7 @@ export async function loadLive(app, {
     } else {
       hud.setNotice(null);
     }
-    if (morph && app.lastMoves.length) hud.setNotice(describeMoves(app, app.lastMoves));
+    if (morph && app.lastMoves.length) {hud.setNotice(describeMoves(app, app.lastMoves));}
 
     if (diagnostics.pendingArtists?.length) {
       enrichInBackground(app, diagnostics.pendingArtists);
@@ -173,7 +173,7 @@ export async function loadLive(app, {
   } catch (err) {
     console.error('Failed to load universe:', err);
     // A background refine that fails keeps the map you're looking at.
-    if (refine && !AppState.isDemo) return;
+    if (refine && !AppState.isDemo) {return;}
     loadDemo(app);
     if (err.status === 401) {
       app.authStatus = { ...app.authStatus, loggedIn: false };

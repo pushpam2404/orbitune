@@ -19,7 +19,7 @@ const truth = fs.existsSync(truthFile) ? JSON.parse(fs.readFileSync(truthFile)) 
 function score(listener, artists) {
   const t = truth[listener] || {};
   const rows = artists.filter(a => t[a.name] && a.genres[0]).map(a => [a.genres[0], t[a.name]]);
-  if (rows.length < 2) return null;
+  if (rows.length < 2) {return null;}
   const choose2 = (x) => x * (x - 1) / 2;
   const cont = new Map(), byC = new Map(), byT = new Map();
   rows.forEach(([c, k]) => {
@@ -50,7 +50,7 @@ for (const f of files) {
   const pending = assemble(summary).diagnostics.pendingArtists || [];
   for (let i = 0; i < pending.length; i += 40) {
     const r = await enrichArtists(pending.slice(i, i + 40), 15000);
-    r.meta.forEach((m, id) => { if (r.done.has(id)) meta[id] = toCacheEntry(m); });
+    r.meta.forEach((m, id) => { if (r.done.has(id)) {meta[id] = toCacheEntry(m);} });
     fs.writeFileSync(metaFile, JSON.stringify(meta));
   }
   const t = Date.now();

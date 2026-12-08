@@ -87,11 +87,11 @@ function createHudCallbacks(app) {
     onLensChange: () => {
       writeUrl(app);
       app.factory.focusKey = null;
-      if (AppState.selectedNode) app.detailPanel.render(AppState.selectedNode);
+      if (AppState.selectedNode) {app.detailPanel.render(AppState.selectedNode);}
     },
     onSheetChange: () => app.viewOffset.update(),
     onReplayYear: (year) => {
-      if (!year) return updateUniverseCaption(app, AppState.rawDataset);
+      if (!year) {return updateUniverseCaption(app, AppState.rawDataset);}
       const played = AppState.nodes.filter(n => n.type === 'artist' && (n.history?.byYear?.[year] || 0) > 0).length;
       app.hud.setCaption(year, `${plural(played, 'artist')} played this year`);
     },
@@ -112,13 +112,13 @@ function createHudCallbacks(app) {
     },
     onImportFiles: async (fileList, progress) => {
       const parsed = await parseImportedFiles(fileList);
-      if (parsed.kind === 'history') progress?.(`Found ${parsed.historySummary.validPlays.toLocaleString()} plays. Building your map…`);
+      if (parsed.kind === 'history') {progress?.(`Found ${parsed.historySummary.validPlays.toLocaleString()} plays. Building your map…`);}
       AppState.spotifyApiOnly = false;
       AppState.layers.historySongs = true;
       app.hud.settings.syncHistoryToggleUI();
 
       if (parsed.kind === 'snapshot') {
-        if (parsed.artistMeta) saveArtistMeta(parsed.artistMeta);
+        if (parsed.artistMeta) {saveArtistMeta(parsed.artistMeta);}
         if (parsed.historySummary) {
           AppState.historySummary = parsed.historySummary;
           await saveStoredHistorySummary(parsed.historySummary);

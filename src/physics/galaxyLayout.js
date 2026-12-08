@@ -27,7 +27,7 @@ function hash01(str) {
 
 /** Evenly spread unit vectors; consecutive indices are spatial neighbours. */
 function fibonacciSphere(i, n) {
-  if (n <= 1) return new THREE.Vector3(0, 1, 0);
+  if (n <= 1) {return new THREE.Vector3(0, 1, 0);}
   const y = 1 - (2 * (i + 0.5)) / n;
   const r = Math.sqrt(Math.max(0, 1 - y * y));
   const theta = Math.PI * (3 - Math.sqrt(5)) * i;
@@ -44,7 +44,7 @@ function directionFor(id) {
 
 /** Orders suns so that consecutive ones have high affinity. */
 function seriate(suns, affinity) {
-  if (suns.length <= 2) return suns.slice();
+  if (suns.length <= 2) {return suns.slice();}
   const remaining = suns.slice().sort((a, b) => b.plays - a.plays);
   const order = [remaining.shift()];
   while (remaining.length) {
@@ -66,7 +66,7 @@ function seriate(suns, affinity) {
  */
 export function resolveArtistCollisions(artists, iterations = 18) {
   const n = artists.length;
-  if (n < 2) return;
+  if (n < 2) {return;}
 
   // Effective collision radius includes the planet's visual radius + its moon orbit shell + breathing room
   const getEffectiveRadius = (a) => {
@@ -81,21 +81,21 @@ export function resolveArtistCollisions(artists, iterations = 18) {
 
     for (let i = 0; i < n; i++) {
       const a = artists[i];
-      if (!a?.position) continue;
+      if (!a?.position) {continue;}
       const rA = getEffectiveRadius(a);
 
       for (let j = i + 1; j < n; j++) {
         const b = artists[j];
-        if (!b?.position) continue;
+        if (!b?.position) {continue;}
         const rB = getEffectiveRadius(b);
         const minDist = rA + rB;
 
         let dx = b.position.x - a.position.x;
-        if (Math.abs(dx) >= minDist) continue;
+        if (Math.abs(dx) >= minDist) {continue;}
         let dy = b.position.y - a.position.y;
-        if (Math.abs(dy) >= minDist) continue;
+        if (Math.abs(dy) >= minDist) {continue;}
         let dz = b.position.z - a.position.z;
-        if (Math.abs(dz) >= minDist) continue;
+        if (Math.abs(dz) >= minDist) {continue;}
 
         let distSq = dx * dx + dy * dy + dz * dz;
 
@@ -137,7 +137,7 @@ export function resolveArtistCollisions(artists, iterations = 18) {
       }
     }
 
-    if (!moved) break;
+    if (!moved) {break;}
   }
 }
 
@@ -148,7 +148,7 @@ export function resolveArtistCollisions(artists, iterations = 18) {
  */
 function resolveClusterArtistOverlaps(list, coreRadius, offsetProp = 'localClusterOffset') {
   const n = list.length;
-  if (n <= 1) return;
+  if (n <= 1) {return;}
 
   const diff = new THREE.Vector3();
   const iters = n > 400 ? 18 : 26;
@@ -171,8 +171,8 @@ function resolveClusterArtistOverlaps(list, coreRadius, offsetProp = 'localClust
       const dSun = posA.length();
       if (dSun < minSunDist) {
         moved = true;
-        if (dSun < 1e-4) posA.copy(fibonacciSphere(i, n)).multiplyScalar(minSunDist);
-        else posA.multiplyScalar(minSunDist / dSun);
+        if (dSun < 1e-4) {posA.copy(fibonacciSphere(i, n)).multiplyScalar(minSunDist);}
+        else {posA.multiplyScalar(minSunDist / dSun);}
       }
 
       for (let j = i + 1; j < n; j++) {
@@ -182,14 +182,14 @@ function resolveClusterArtistOverlaps(list, coreRadius, offsetProp = 'localClust
         const minDist = rA + rB;
 
         const dx = posB.x - posA.x;
-        if (Math.abs(dx) >= minDist) continue;
+        if (Math.abs(dx) >= minDist) {continue;}
         const dy = posB.y - posA.y;
-        if (Math.abs(dy) >= minDist) continue;
+        if (Math.abs(dy) >= minDist) {continue;}
         const dz = posB.z - posA.z;
-        if (Math.abs(dz) >= minDist) continue;
+        if (Math.abs(dz) >= minDist) {continue;}
 
         const dSq = dx * dx + dy * dy + dz * dz;
-        if (dSq >= minDist * minDist) continue;
+        if (dSq >= minDist * minDist) {continue;}
 
         moved = true;
         let d = Math.sqrt(dSq);
@@ -214,7 +214,7 @@ function resolveClusterArtistOverlaps(list, coreRadius, offsetProp = 'localClust
         posB.addScaledVector(diff, overlap * (wB / wSum) * 2);
       }
     }
-    if (!moved) break;
+    if (!moved) {break;}
   }
 }
 
@@ -225,8 +225,8 @@ function resolveClusterArtistOverlaps(list, coreRadius, offsetProp = 'localClust
  */
 function computeBalancedClusterAnchors(order) {
   const n = order.length;
-  if (n === 0) return [];
-  if (n === 1) return [new THREE.Vector3(0, 0, 0)];
+  if (n === 0) {return [];}
+  if (n === 1) {return [new THREE.Vector3(0, 0, 0)];}
 
   const radii = order.map(s => s.clusterRadius || 20);
   const meanR = radii.reduce((a, b) => a + b, 0) / n;
@@ -293,7 +293,7 @@ export class GalaxyLayoutEngine {
 
     const tracksByArtist = new Map();
     tracks.forEach(t => {
-      if (!tracksByArtist.has(t.artistId)) tracksByArtist.set(t.artistId, []);
+      if (!tracksByArtist.has(t.artistId)) {tracksByArtist.set(t.artistId, []);}
       tracksByArtist.get(t.artistId).push(t);
     });
     artists.forEach(a => {
@@ -313,8 +313,8 @@ export class GalaxyLayoutEngine {
       const ids = (a.genres || []).filter(id => sunById.has(id));
       a.primarySunId = ids[0] || suns[0]?.id;
       a.secondarySunId = ids[1] || null;
-      if (a.secondarySunId) bridges.push(a);
-      else if (a.primarySunId) members.get(a.primarySunId).push(a);
+      if (a.secondarySunId) {bridges.push(a);}
+      else if (a.primarySunId) {members.get(a.primarySunId).push(a);}
     });
 
     // Cloud geometry per sun: stratified 3D Fibonacci directions + planet overlap resolution
@@ -347,7 +347,7 @@ export class GalaxyLayoutEngine {
       sharedCount.set(k, (sharedCount.get(k) || 0) + 1);
     });
     const affinity = (s, t) => {
-      if (s.affinity && t.id in s.affinity) return s.affinity[t.id];
+      if (s.affinity && t.id in s.affinity) {return s.affinity[t.id];}
       return sharedCount.get([s.id, t.id].sort().join('|')) || 0;
     };
 
@@ -366,7 +366,7 @@ export class GalaxyLayoutEngine {
     const bridgeSlots = new Map();
     bridges.forEach(a => {
       const k = [a.primarySunId, a.secondarySunId].sort().join('|');
-      if (!bridgeSlots.has(k)) bridgeSlots.set(k, []);
+      if (!bridgeSlots.has(k)) {bridgeSlots.set(k, []);}
       bridgeSlots.get(k).push(a);
     });
     bridgeSlots.forEach(list => {
@@ -415,11 +415,11 @@ export class GalaxyLayoutEngine {
     // Global 3D collision resolution pass across all artists right before moon positions are assigned
     artists.forEach(a => {
       const targetPos = a.layoutPos[this.mode] || a.layoutPos.clusters;
-      if (targetPos) a.position.copy(targetPos);
+      if (targetPos) {a.position.copy(targetPos);}
     });
     resolveArtistCollisions(artists, 18);
     artists.forEach(a => {
-      if (a.layoutPos) a.layoutPos[this.mode] = a.position.clone();
+      if (a.layoutPos) {a.layoutPos[this.mode] = a.position.clone();}
       if (a.isBridge) {
         const sunA = sunById.get(a.primarySunId);
         const sunB = sunById.get(a.secondarySunId);
@@ -455,7 +455,7 @@ export class GalaxyLayoutEngine {
   computeSimilarityPositions(suns, artists, sunById, members) {
     const withEmbed = artists.filter(a => Array.isArray(a.embed) && a.embed.length === 3);
     this.hasSimilarity = artists.length >= 8 && withEmbed.length >= artists.length * 0.9;
-    if (!this.hasSimilarity) return;
+    if (!this.hasSimilarity) {return;}
 
     const umapCenter = new Map();
     suns.forEach(sun => {
@@ -475,10 +475,10 @@ export class GalaxyLayoutEngine {
       sun.layoutRadius.similarity = sun.clusterRadius;
 
       const list = members.get(sun.id) || [];
-      if (!list.length) return;
+      if (!list.length) {return;}
       const center = umapCenter.get(sun.id) || new THREE.Vector3();
       const offsets = list.map((a, idx) => {
-        if (!Array.isArray(a.embed)) return fibonacciSphere(idx, list.length);
+        if (!Array.isArray(a.embed)) {return fibonacciSphere(idx, list.length);}
         const off = new THREE.Vector3(...a.embed).sub(center);
         return off.lengthSq() > 1e-6 ? off : fibonacciSphere(idx, list.length);
       });
@@ -534,13 +534,13 @@ export class GalaxyLayoutEngine {
     const mode = this.mode;
 
     for (const n of nodes) {
-      if (n.type !== 'genre' || !n.layoutPos) continue;
+      if (n.type !== 'genre' || !n.layoutPos) {continue;}
       const baseAnchor = n.layoutPos[mode] || n.layoutPos.clusters;
       n.position.copy(baseAnchor).multiplyScalar(spread);
       // While the map refines, glide from where this sun was on the previous map.
-      if (this.morphT < 1 && n.morphFrom) n.position.lerpVectors(n.morphFrom, n.position, this.morphT);
+      if (this.morphT < 1 && n.morphFrom) {n.position.lerpVectors(n.morphFrom, n.position, this.morphT);}
       n.currentClusterRadius = n.layoutRadius[mode] || n.layoutRadius.clusters;
-      if (n.meshGroup) n.meshGroup.position.copy(n.position);
+      if (n.meshGroup) {n.meshGroup.position.copy(n.position);}
     }
 
     // Built on first use only: the per-artist sun is cached on the node afterwards.
@@ -548,13 +548,13 @@ export class GalaxyLayoutEngine {
     const findSun = (id) => (sunIndex ||= new Map(nodes.filter(x => x.type === 'genre').map(x => [x.id, x]))).get(id);
 
     for (const n of nodes) {
-      if (n.type !== 'artist' || !n.layoutPos) continue;
+      if (n.type !== 'artist' || !n.layoutPos) {continue;}
       if (n.isBridge) {
         const sunA = n._sunA || (n._sunA = findSun(n.primarySunId));
         const sunB = n._sunB || (n._sunB = findSun(n.secondarySunId));
         if (sunA && sunB) {
           n.position.lerpVectors(sunA.position, sunB.position, n.bridgeLerp ?? 0.5);
-          if (n.bridgeOffsetFromMid) n.position.add(n.bridgeOffsetFromMid);
+          if (n.bridgeOffsetFromMid) {n.position.add(n.bridgeOffsetFromMid);}
         } else {
           n.position.copy(n.layoutPos[mode] || n.layoutPos.clusters).multiplyScalar(spread);
         }
@@ -567,12 +567,12 @@ export class GalaxyLayoutEngine {
           n.position.copy(n.layoutPos[mode] || n.layoutPos.clusters);
         }
       }
-      if (this.morphT < 1 && n.morphFrom) n.position.lerpVectors(n.morphFrom, n.position, this.morphT);
-      if (n.meshGroup) n.meshGroup.position.copy(n.position);
+      if (this.morphT < 1 && n.morphFrom) {n.position.lerpVectors(n.morphFrom, n.position, this.morphT);}
+      if (n.meshGroup) {n.meshGroup.position.copy(n.position);}
     }
 
     for (const n of nodes) {
-      if (n.type !== 'track' || !n.parentNode) continue;
+      if (n.type !== 'track' || !n.parentNode) {continue;}
       const p = n.parentNode.position;
       const a = n.moonPhase + t * n.moonSpeed;
       const r = n.moonRadius * scale;
@@ -582,7 +582,7 @@ export class GalaxyLayoutEngine {
       const lz = lz0 * Math.cos(n.moonInclination);
       const cn = Math.cos(n.moonNode), sn = Math.sin(n.moonNode);
       n.position.set(p.x + lx * cn - lz * sn, p.y + ly, p.z + lx * sn + lz * cn);
-      if (n.meshGroup) n.meshGroup.position.copy(n.position);
+      if (n.meshGroup) {n.meshGroup.position.copy(n.position);}
     }
   }
 }

@@ -27,7 +27,7 @@ export const squashTag = (t) => String(t || '')
 let countryIndex = null;
 /** squashed country name → English country name, from Intl (no list of our own). */
 export function countryNames() {
-  if (countryIndex) return countryIndex;
+  if (countryIndex) {return countryIndex;}
   countryIndex = new Map();
   try {
     const names = new Intl.DisplayNames(['en'], { type: 'region' });
@@ -36,7 +36,7 @@ export function countryNames() {
       for (let j = 0; j < 26; j++) {
         const code = String.fromCharCode(A + i, A + j);
         const name = names.of(code);
-        if (name && name !== code && !/unknown/i.test(name)) countryIndex.set(squashTag(name), name);
+        if (name && name !== code && !/unknown/i.test(name)) {countryIndex.set(squashTag(name), name);}
       }
     }
   } catch { /* no Intl region data: no place detection */ }
@@ -46,7 +46,7 @@ export function countryNames() {
 let languageIndex = null;
 /** squashed language name → lower-case name, from Intl (ISO 639 two- and three-letter codes). */
 export function languageNames() {
-  if (languageIndex) return languageIndex;
+  if (languageIndex) {return languageIndex;}
   languageIndex = new Map();
   try {
     const names = new Intl.DisplayNames(['en'], { type: 'language' });
@@ -54,13 +54,13 @@ export function languageNames() {
     const add = (code) => {
       try {
         const name = names.of(code);
-        if (name && name !== code) languageIndex.set(squashTag(name), name.toLowerCase());
+        if (name && name !== code) {languageIndex.set(squashTag(name), name.toLowerCase());}
       } catch { /* not a language code */ }
     };
-    for (const a of letters) for (const b of letters) {
+    for (const a of letters) {for (const b of letters) {
       add(a + b);
-      for (const c of letters) add(a + b + c);
-    }
+      for (const c of letters) {add(a + b + c);}
+    }}
   } catch { /* no Intl language data */ }
   return languageIndex;
 }
@@ -99,7 +99,7 @@ export function selectGenreTags(rawTagsById, vocabulary) {
     const places = [];
     (tags || []).forEach(raw => {
       const key = squashTag(raw);
-      if (!key) return;
+      if (!key) {return;}
       if (countries.has(key)) { places.push(countries.get(key)); return; }
       if (aliases[key]) {
         genres.push(aliases[key]);
@@ -111,7 +111,7 @@ export function selectGenreTags(rawTagsById, vocabulary) {
       if (languages.has(key)) { genres.push(languages.get(key)); return; }
       // Catalogue unreachable: keep every non-place tag rather than lose all genres.
       if (!vocabulary) { genres.push(String(raw).toLowerCase().trim()); return; }
-      if (!candidates.has(key)) candidates.set(key, { name: String(raw).toLowerCase().trim(), ids: [] });
+      if (!candidates.has(key)) {candidates.set(key, { name: String(raw).toLowerCase().trim(), ids: [] });}
       candidates.get(key).ids.push(id);
     });
     genresById.set(id, [...new Set(genres)]);
@@ -124,7 +124,7 @@ export function selectGenreTags(rawTagsById, vocabulary) {
   const n = Math.max(1, genresById.size);
   const vec = new Map();
   genresById.forEach((gs, id) => {
-    if (!gs.length) return;
+    if (!gs.length) {return;}
     const v = new Map(gs.map(g => [g, Math.log(1 + n / df.get(g))]));
     const norm = Math.hypot(...v.values()) || 1;
     v.forEach((w, g) => v.set(g, w / norm));
@@ -132,20 +132,20 @@ export function selectGenreTags(rawTagsById, vocabulary) {
   });
   const cos = (a, b) => {
     let s = 0;
-    a.forEach((w, g) => { const x = b.get(g); if (x) s += w * x; });
+    a.forEach((w, g) => { const x = b.get(g); if (x) {s += w * x;} });
     return s;
   };
   const meanPairSimilarity = (ids, random) => {
     const usable = ids.filter(id => vec.has(id));
-    if (usable.length < 2) return null;
+    if (usable.length < 2) {return null;}
     let sum = 0, count = 0;
     const exhaustive = usable.length * (usable.length - 1) / 2 <= SAMPLE_PAIRS;
     if (exhaustive) {
-      for (let i = 0; i < usable.length; i++) for (let j = i + 1; j < usable.length; j++) { sum += cos(vec.get(usable[i]), vec.get(usable[j])); count++; }
+      for (let i = 0; i < usable.length; i++) {for (let j = i + 1; j < usable.length; j++) { sum += cos(vec.get(usable[i]), vec.get(usable[j])); count++; }}
     } else {
       for (let k = 0; k < SAMPLE_PAIRS; k++) {
         const a = usable[Math.floor(random() * usable.length)], b = usable[Math.floor(random() * usable.length)];
-        if (a === b) continue;
+        if (a === b) {continue;}
         sum += cos(vec.get(a), vec.get(b));
         count++;
       }
@@ -159,13 +159,13 @@ export function selectGenreTags(rawTagsById, vocabulary) {
   genresById.forEach(gs => gs.forEach(g => accepted.add(g)));
   const nameable = new Set(accepted);
   candidates.forEach(({ name, ids }) => {
-    if (ids.length < COHERENCE_MIN_ARTISTS) return;
+    if (ids.length < COHERENCE_MIN_ARTISTS) {return;}
     const within = meanPairSimilarity(ids, random);
-    if (within === null || within < COHERENCE_MIN_SIMILARITY || within < background * COHERENCE_LIFT) return;
+    if (within === null || within < COHERENCE_MIN_SIMILARITY || within < background * COHERENCE_LIFT) {return;}
     accepted.add(name);
     ids.forEach(id => {
       const gs = genresById.get(id);
-      if (!gs.includes(name)) gs.push(name);
+      if (!gs.includes(name)) {gs.push(name);}
     });
   });
   // Show each catalogue genre the way this listener's tags most often spell it

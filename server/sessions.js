@@ -13,7 +13,7 @@ const SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 30;
  * cookie anyone could have forged is never accepted as a session.
  */
 export function createCodec(secret) {
-  if (!secret) return null;
+  if (!secret) {return null;}
   const key = crypto.createHash('sha256').update(`orbitune-session:${secret}`).digest();
   return {
     encrypt(obj) {
@@ -42,7 +42,7 @@ export function parseCookies(req) {
   const out = {};
   (req.headers.cookie || '').split(';').forEach(part => {
     const idx = part.indexOf('=');
-    if (idx <= 0) return;
+    if (idx <= 0) {return;}
     // Cookies on 127.0.0.1 are shared with other local apps; skip any we can't decode.
     try { out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim()); } catch { /* not ours */ }
   });
@@ -51,8 +51,8 @@ export function parseCookies(req) {
 
 export function setCookie(req, res, name, value, { maxAgeSec } = {}) {
   const attrs = [`${name}=${encodeURIComponent(value)}`, 'Path=/', 'HttpOnly', 'SameSite=Lax'];
-  if (req.secure || req.headers['x-forwarded-proto'] === 'https') attrs.push('Secure');
-  if (maxAgeSec !== undefined) attrs.push(`Max-Age=${maxAgeSec}`);
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {attrs.push('Secure');}
+  if (maxAgeSec !== undefined) {attrs.push(`Max-Age=${maxAgeSec}`);}
   res.append('Set-Cookie', attrs.join('; '));
 }
 
@@ -63,7 +63,7 @@ export function getSession(req) {
 
 /** Writes (or rewrites, e.g. after a token refresh) the session cookie. */
 export function saveSession(req, res, tokens) {
-  if (!codec) throw new Error('SESSION_SECRET (or SPOTIFY_CLIENT_SECRET) is not set');
+  if (!codec) {throw new Error('SESSION_SECRET (or SPOTIFY_CLIENT_SECRET) is not set');}
   setCookie(req, res, SESSION_COOKIE, codec.encrypt(tokens), { maxAgeSec: SESSION_MAX_AGE_SEC });
 }
 

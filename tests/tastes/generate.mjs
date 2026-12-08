@@ -29,7 +29,7 @@ let seed = 42;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const pick = (arr, weights) => {
   let r = rnd() * weights.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < arr.length; i++) if ((r -= weights[i]) <= 0) return arr[i];
+  for (let i = 0; i < arr.length; i++) {if ((r -= weights[i]) <= 0) {return arr[i];}}
   return arr[arr.length - 1];
 };
 
@@ -46,7 +46,7 @@ for (const [name, tags] of Object.entries(personas)) {
     for (const artist of artists) {
       const tt = await lastfm('artist.gettoptracks', { artist, limit: '6', autocorrect: '1' });
       const tracks = (tt.toptracks?.track || []).map(t => t.name).filter(Boolean);
-      if (tracks.length) byTag[tag].push({ artist, tracks });
+      if (tracks.length) {byTag[tag].push({ artist, tracks });}
     }
   }
   // Sessions: mostly one scene at a time, with some drift; favourites (chart rank) play more.
@@ -58,7 +58,7 @@ for (const [name, tags] of Object.entries(personas)) {
     for (let k = 0; k < length; k++) {
       const tag = rnd() < 0.8 ? home : tags[Math.floor(rnd() * tags.length)];
       const pool = byTag[tag];
-      if (!pool?.length) continue;
+      if (!pool?.length) {continue;}
       const a = pick(pool, pool.map((_, i) => 1 / Math.pow(i + 1, 0.9)));
       const track = pick(a.tracks, a.tracks.map((_, i) => 1 / (i + 1)));
       const ms = rnd() < 0.15 ? Math.floor(rnd() * 25000) : 90000 + Math.floor(rnd() * 150000);

@@ -51,7 +51,7 @@ async function sparql(query, signal, attempt = 0) {
     await sleep(Math.min(Number(res.headers.get('Retry-After')) || 2, 3) * 1000);
     return sparql(query, signal, attempt + 1);
   }
-  if (!res.ok) throw new Error(`Wikidata HTTP ${res.status}`);
+  if (!res.ok) {throw new Error(`Wikidata HTTP ${res.status}`);}
   return (await res.json()).results.bindings;
 }
 
@@ -75,7 +75,7 @@ async function queryWikidata(spotifyIds) {
         }
         rows.forEach(row => {
           const sid = row.sid.value;
-          if (!out.has(sid)) out.set(sid, { genres: [], countries: [], occupations: [] });
+          if (!out.has(sid)) {out.set(sid, { genres: [], countries: [], occupations: [] });}
           out.get(sid)[field] = row.values.value.split('|').filter(Boolean);
         });
       }
@@ -99,17 +99,17 @@ export async function fetchWikidataArtistMeta(spotifyIds) {
 
   spotifyIds.forEach(id => {
     const hit = cache.get(id);
-    if (hit && now - hit.fetchedAt < CACHE_TTL_MS) metaById.set(id, hit.meta);
-    else missing.push(id);
+    if (hit && now - hit.fetchedAt < CACHE_TTL_MS) {metaById.set(id, hit.meta);}
+    else {missing.push(id);}
   });
 
-  if (missing.length === 0) return { metaById };
+  if (missing.length === 0) {return { metaById };}
 
   const { out: found, failed } = await queryWikidata(missing);
   missing.forEach(id => {
     const meta = found.get(id) || EMPTY_META;
     // Only complete answers are cached, so partial ones are retried on the next load.
-    if (failed.length === 0) cache.set(id, { meta, fetchedAt: now });
+    if (failed.length === 0) {cache.set(id, { meta, fetchedAt: now });}
     metaById.set(id, meta);
   });
   return failed.length ? { metaById, error: failed.join(', ') } : { metaById };

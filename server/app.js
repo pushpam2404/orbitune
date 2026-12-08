@@ -11,7 +11,7 @@ export function createApp() {
   // Bad JSON or an oversized body should read as a client error, not an HTML 500 page.
   app.use('/api', (err, req, res, _next) => {
     const status = err.status >= 400 && err.status < 500 ? err.status : 500;
-    if (status === 500) console.error('[api]', err);
+    if (status === 500) {console.error('[api]', err);}
     res.status(status).json({ error: status === 500 ? 'Something went wrong.' : err.type === 'entity.too.large' ? 'Request body is too large.' : 'Bad request.' });
   });
   return app;

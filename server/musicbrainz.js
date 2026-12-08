@@ -26,7 +26,7 @@ async function mbGet(path, params, signal, attempt = 0) {
     await sleep(1500 * (attempt + 1));
     return mbGet(path, params, signal, attempt + 1);
   }
-  if (!res.ok) throw new Error(`MusicBrainz HTTP ${res.status}`);
+  if (!res.ok) {throw new Error(`MusicBrainz HTTP ${res.status}`);}
   return res.json();
 }
 
@@ -41,9 +41,9 @@ async function queryMusicBrainz(spotifyIds, signal) {
   urls.forEach(u => {
     const spotifyId = u.resource.split('/artist/')[1];
     const artist = (u.relations || []).find(r => r.artist)?.artist;
-    if (spotifyId && artist) mbidToSpotify.set(artist.id, spotifyId);
+    if (spotifyId && artist) {mbidToSpotify.set(artist.id, spotifyId);}
   });
-  if (mbidToSpotify.size === 0) return new Map();
+  if (mbidToSpotify.size === 0) {return new Map();}
 
   await sleep(1100);
 
@@ -54,7 +54,7 @@ async function queryMusicBrainz(spotifyIds, signal) {
   const out = new Map();
   (search.artists || []).forEach(a => {
     const spotifyId = mbidToSpotify.get(a.id);
-    if (!spotifyId) return;
+    if (!spotifyId) {return;}
     let country = null;
     try {
       country = a.country ? regionNames.of(a.country) : null;
@@ -81,26 +81,26 @@ export async function fetchMusicBrainzArtistMeta(spotifyIds) {
   spotifyIds.forEach(id => {
     const hit = cache.get(id);
     if (hit && now - hit.fetchedAt < CACHE_TTL_MS) {
-      if (hit.meta) metaById.set(id, hit.meta);
+      if (hit.meta) {metaById.set(id, hit.meta);}
     } else {
       missing.push(id);
     }
   });
-  if (missing.length === 0) return { metaById };
+  if (missing.length === 0) {return { metaById };}
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     const found = new Map();
     for (let i = 0; i < missing.length; i += CHUNK_SIZE) {
-      if (i > 0) await sleep(1100);
+      if (i > 0) {await sleep(1100);}
       const part = await queryMusicBrainz(missing.slice(i, i + CHUNK_SIZE), controller.signal);
       part.forEach((v, k) => found.set(k, v));
     }
     missing.forEach(id => {
       const meta = found.get(id) || null;
       cache.set(id, { meta, fetchedAt: now });
-      if (meta) metaById.set(id, meta);
+      if (meta) {metaById.set(id, meta);}
     });
     return { metaById };
   } catch (err) {
@@ -128,8 +128,8 @@ export async function searchMusicBrainzByTrack(artists, budgetMs) {
   const searched = new Set();
   try {
     for (const a of artists) {
-      if (!a.track || Date.now() + 2500 > deadline) break;
-      if (looked > 0) await sleep(1100);
+      if (!a.track || Date.now() + 2500 > deadline) {break;}
+      if (looked > 0) {await sleep(1100);}
       looked++;
       searched.add(a.id);
       const query = `recording:${quoteLucene(a.track)} AND artist:${quoteLucene(a.name)}`;
@@ -140,14 +140,14 @@ export async function searchMusicBrainzByTrack(artists, budgetMs) {
         if (credit?.artist?.id) { mbidFor.set(credit.artist.id, a.id); break; }
       }
     }
-    if (!mbidFor.size || Date.now() + 1500 > deadline) return { metaById: new Map(), looked, searched };
+    if (!mbidFor.size || Date.now() + 1500 > deadline) {return { metaById: new Map(), looked, searched };}
     await sleep(1100);
     const query = [...mbidFor.keys()].map(id => `arid:${id}`).join(' OR ');
     const search = await mbGet('/artist', new URLSearchParams({ query, fmt: 'json', limit: '100' }), AbortSignal.timeout(8000));
     const metaById = new Map();
     (search.artists || []).forEach(m => {
       const id = mbidFor.get(m.id);
-      if (!id) return;
+      if (!id) {return;}
       let country = null;
       try { country = m.country ? regionNames.of(m.country) : null; } catch { country = null; }
       metaById.set(id, { mbid: m.id, country, area: m.area?.name || null, tags: usefulTags(m.tags, m.name, { max: 8 }) });

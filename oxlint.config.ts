@@ -9,7 +9,6 @@ export default defineConfig({
   ignorePatterns: cloudflare.ignorePatterns,
   rules: {
     'unicorn/no-new-array': 'off',
-    'eslint/curly': 'off',
     'eslint/no-console': 'off',
     'eslint/no-promise-executor-return': 'off',
     'eslint/no-useless-assignment': 'off',

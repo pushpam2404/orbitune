@@ -21,7 +21,7 @@ export async function extractZipEntries(zipFile, keep = () => true) {
   for (let i = tail.byteLength - 22; i >= 0; i--) {
     if (tail.getUint32(i, true) === EOCD_SIG) { eocd = i; break; }
   }
-  if (eocd < 0) throw new Error(`${zipFile.name} isn’t a readable zip file.`);
+  if (eocd < 0) {throw new Error(`${zipFile.name} isn’t a readable zip file.`);}
 
   const entryCount = tail.getUint16(eocd + 10, true);
   const dirSize = tail.getUint32(eocd + 12, true);
@@ -35,7 +35,7 @@ export async function extractZipEntries(zipFile, keep = () => true) {
   const out = [];
   let p = 0;
   for (let n = 0; n < entryCount && p + 46 <= dir.byteLength; n++) {
-    if (dir.getUint32(p, true) !== CENTRAL_SIG) break;
+    if (dir.getUint32(p, true) !== CENTRAL_SIG) {break;}
     const method = dir.getUint16(p + 10, true);
     const compressedSize = dir.getUint32(p + 20, true);
     const nameLen = dir.getUint16(p + 28, true);
@@ -46,11 +46,11 @@ export async function extractZipEntries(zipFile, keep = () => true) {
     p += 46 + nameLen + extraLen + commentLen;
 
     const name = path.split('/').pop();
-    if (!name || path.startsWith('__MACOSX/') || name.startsWith('._') || !keep(name)) continue;
-    if (method !== 0 && method !== 8) continue;
+    if (!name || path.startsWith('__MACOSX/') || name.startsWith('._') || !keep(name)) {continue;}
+    if (method !== 0 && method !== 8) {continue;}
 
     const local = new DataView(await zipFile.slice(localOffset, localOffset + 30).arrayBuffer());
-    if (local.getUint32(0, true) !== LOCAL_SIG) continue;
+    if (local.getUint32(0, true) !== LOCAL_SIG) {continue;}
     const dataStart = localOffset + 30 + local.getUint16(26, true) + local.getUint16(28, true);
     const data = zipFile.slice(dataStart, dataStart + compressedSize);
     const blob = method === 0

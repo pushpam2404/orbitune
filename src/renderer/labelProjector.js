@@ -37,12 +37,12 @@ export class LabelProjector {
 
   ensureLabel(node) {
     let el = this.labelPool.get(node.id);
-    if (el) return el;
+    if (el) {return el;}
     el = document.createElement('div');
     el.className = `celestial-hud-label label-${node.type}`;
-    if (node.type === 'artist' && (node.globalRank ?? 99) < TOP_ARTISTS_OVERALL) el.classList.add('label-favourite');
-    if (node.isWormholeBridge) el.classList.add('label-wormhole');
-    if (node.isBridge) el.classList.add('label-bridge');
+    if (node.type === 'artist' && (node.globalRank ?? 99) < TOP_ARTISTS_OVERALL) {el.classList.add('label-favourite');}
+    if (node.isWormholeBridge) {el.classList.add('label-wormhole');}
+    if (node.isBridge) {el.classList.add('label-bridge');}
 
     const leadIcon = node.type === 'track'
       ? `<span class="label-song-icon" style="color:${safeColor(node.color)}">◆ ♪</span>`
@@ -63,7 +63,7 @@ export class LabelProjector {
 
     el.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (this.onLabelClick) this.onLabelClick(node);
+      if (this.onLabelClick) {this.onLabelClick(node);}
     });
 
     this.container.appendChild(el);
@@ -73,7 +73,7 @@ export class LabelProjector {
   }
 
   hide(el) {
-    if (!el || !el._shown) return;
+    if (!el || !el._shown) {return;}
     el._shown = false;
     el.style.opacity = '0';
     el.style.pointerEvents = 'none';
@@ -88,7 +88,7 @@ export class LabelProjector {
       el._opacity = opacity;
       el.style.opacity = opacity;
     }
-    if (!el._shown) el.style.pointerEvents = 'auto';
+    if (!el._shown) {el.style.pointerEvents = 'auto';}
     el._shown = true;
     if (el._focused !== isMainFocused) {
       el._focused = isMainFocused;
@@ -109,7 +109,7 @@ export class LabelProjector {
   }
 
   priorityOf(node, selectedNode, hoveredNode = null, activeLens = 'all') {
-    if (hoveredNode && node.id === hoveredNode.id) return 0;
+    if (hoveredNode && node.id === hoveredNode.id) {return 0;}
 
     // Never label a dimmed/unlit/culled planet or moon
     if (node.type !== 'genre' && ((node.focusTarget ?? 1) < 0.65 || (node.lensScale ?? 1) <= 0.01)) {
@@ -120,17 +120,17 @@ export class LabelProjector {
     const matchesLens = hasLens ? nodeMatchesLens(node, activeLens) : true;
 
     if (selectedNode) {
-      if (node.id === selectedNode.id) return 0;
+      if (node.id === selectedNode.id) {return 0;}
 
       // Artist Focus Mode: show selected artist + collaborators + songs
       if (selectedNode.type === 'artist') {
-        if (node.type === 'genre') return -1;
+        if (node.type === 'genre') {return -1;}
         if (node.type === 'artist' && selectedNode.collaboratorArtistIds?.has(node.id)) {
           return 1;
         }
         if (node.type === 'track' && selectedNode.neighbors?.has(node.id)) {
-          if (selectedNode.collabTrackIds?.has(node.id) || node.featArtistIds?.length) return 1.4;
-          if (hasLens && matchesLens) return 1.6;
+          if (selectedNode.collabTrackIds?.has(node.id) || node.featArtistIds?.length) {return 1.4;}
+          if (hasLens && matchesLens) {return 1.6;}
           return 2.0;
         }
         return -1;
@@ -138,14 +138,14 @@ export class LabelProjector {
 
       // Song Focus Mode: show song, primary artist, and collaborating artists
       if (selectedNode.type === 'track') {
-        if (node.type === 'genre') return -1;
-        if (node.type === 'artist' && selectedNode.neighbors?.has(node.id)) return 1;
+        if (node.type === 'genre') {return -1;}
+        if (node.type === 'artist' && selectedNode.neighbors?.has(node.id)) {return 1;}
         return -1;
       }
 
       // Cluster Focus Mode: strictly enforce lens filter if active
       if (selectedNode.neighbors?.has(node.id)) {
-        if (node.type === 'genre') return 1;
+        if (node.type === 'genre') {return 1;}
         if (hasLens) {
           return matchesLens ? (node.type === 'artist' ? 1.5 : 2.2) : -1;
         }
@@ -155,7 +155,7 @@ export class LabelProjector {
         if (hasLens) {
           return (matchesLens && (node.normScore ?? 0) > 0.35) ? 2.6 : -1;
         }
-        if ((node.focusTarget ?? 1) >= 0.65 && (node.normScore ?? 0) > 0.72) return 3.2;
+        if ((node.focusTarget ?? 1) >= 0.65 && (node.normScore ?? 0) > 0.72) {return 3.2;}
       }
       return -1;
     }
@@ -170,25 +170,25 @@ export class LabelProjector {
     }
 
     if (hasLens) {
-      if (node.type === 'genre') return 1.2;
-      if (!matchesLens) return -1;
+      if (node.type === 'genre') {return 1.2;}
+      if (!matchesLens) {return -1;}
       if (node.type === 'artist') {
-        if ((node.globalRank ?? 999) < 40 || (node.normScore ?? 0) > 0.45) return 1.6;
+        if ((node.globalRank ?? 999) < 40 || (node.normScore ?? 0) > 0.45) {return 1.6;}
         return 2.2;
       }
       // Track satellites revolve rapidly; only label them in lens mode when explicitly hovered or selected
       if (node.type === 'track') {
-        if (hoveredNode && node.id === hoveredNode.id) return 0.2;
+        if (hoveredNode && node.id === hoveredNode.id) {return 0.2;}
         return -1;
       }
       return -1;
     }
 
-    if (node.type === 'genre') return 1;
-    if (node.isWormholeBridge) return 2;
+    if (node.type === 'genre') {return 1;}
+    if (node.isWormholeBridge) {return 2;}
     if (node.type === 'artist') {
-      if ((node.globalRank ?? 99) < TOP_ARTISTS_OVERALL) return 2;
-      if ((node.labelRank ?? 99) < TOP_ARTISTS_PER_CLUSTER) return 3 + node.labelRank;
+      if ((node.globalRank ?? 99) < TOP_ARTISTS_OVERALL) {return 2;}
+      if ((node.labelRank ?? 99) < TOP_ARTISTS_PER_CLUSTER) {return 3 + node.labelRank;}
     }
     return -1;
   }
@@ -207,17 +207,17 @@ export class LabelProjector {
     const activeNode = selectedNode;
 
     for (const node of nodes) {
-      if (node.meshGroup && !node.meshGroup.visible) continue;
+      if (node.meshGroup && !node.meshGroup.visible) {continue;}
       const isHovered = Boolean(hoveredNode && node.id === hoveredNode.id);
-      if (!isHovered && node.type !== 'genre' && ((node.focusTarget ?? 1) < 0.65 || (node.lensScale ?? 1) <= 0.01)) continue;
-      if (!isHovered && (node.focusLevel ?? 1) < 0.15) continue;
+      if (!isHovered && node.type !== 'genre' && ((node.focusTarget ?? 1) < 0.65 || (node.lensScale ?? 1) <= 0.01)) {continue;}
+      if (!isHovered && (node.focusLevel ?? 1) < 0.15) {continue;}
       const priority = this.priorityOf(node, selectedNode, hoveredNode, activeLens);
-      if (priority < 0) continue;
+      if (priority < 0) {continue;}
 
       tempProjVec.copy(node.position);
       tempProjVec.y += (node.currentRadius || node.baseRadius || 5) * (node.lensScale || 1) * scaleMultiplier + 1.5;
       tempProjVec.project(camera);
-      if (tempProjVec.z > 1 || tempProjVec.z < -1 || Math.abs(tempProjVec.x) > 1.1 || Math.abs(tempProjVec.y) > 1.1) continue;
+      if (tempProjVec.z > 1 || tempProjVec.z < -1 || Math.abs(tempProjVec.x) > 1.1 || Math.abs(tempProjVec.y) > 1.1) {continue;}
 
       candidates.push({
         node,
@@ -234,13 +234,13 @@ export class LabelProjector {
     // 2. Previously placed incumbent labels get a stability bonus to stop flicker
     // 3. Canonical importance (plays/score), then unique ID (NEVER camera depth!)
     candidates.sort((a, b) => {
-      if (Math.abs(a.priority - b.priority) > 0.01) return a.priority - b.priority;
+      if (Math.abs(a.priority - b.priority) > 0.01) {return a.priority - b.priority;}
       const aShown = this.shown.has(a.el) ? 1 : 0;
       const bShown = this.shown.has(b.el) ? 1 : 0;
-      if (aShown !== bShown) return bShown - aShown;
+      if (aShown !== bShown) {return bShown - aShown;}
       const aScore = (a.node.history?.plays ?? 0) || ((a.node.normScore ?? 0) * 100);
       const bScore = (b.node.history?.plays ?? 0) || ((b.node.normScore ?? 0) * 100);
-      if (bScore !== aScore) return bScore - aScore;
+      if (bScore !== aScore) {return bScore - aScore;}
       return String(a.node.id).localeCompare(String(b.node.id));
     });
 
@@ -278,7 +278,7 @@ export class LabelProjector {
       const y = c.y;
       const rect = { x0: x - lw / 2 - LABEL_PADDING, x1: x + lw / 2 + LABEL_PADDING, y0: y - lh - LABEL_PADDING, y1: y + LABEL_PADDING };
       const blocked = c.priority > 0 && this.placed.some(r => rect.x0 < r.x1 && rect.x1 > r.x0 && rect.y0 < r.y1 && rect.y1 > r.y0);
-      if (blocked) continue;
+      if (blocked) {continue;}
 
       this.placed.push(rect);
 
@@ -295,7 +295,7 @@ export class LabelProjector {
       );
       shownNow.add(c.el);
     }
-    this.shown.forEach(el => { if (!shownNow.has(el)) this.hide(el); });
+    this.shown.forEach(el => { if (!shownNow.has(el)) {this.hide(el);} });
     this.shown = shownNow;
   }
 }

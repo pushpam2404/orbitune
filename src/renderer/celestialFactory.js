@@ -26,19 +26,19 @@ const UP_VEC = new THREE.Vector3(0, 1, 0);
  * Checks whether an artist or track node matches the active Time & Memory Lens.
  */
 export function nodeMatchesLens(node, lens) {
-  if (!lens || lens === 'all') return true;
-  if (!node) return false;
+  if (!lens || lens === 'all') {return true;}
+  if (!node) {return false;}
   const h = node.history;
   if (lens === 'current_rotation') {
-    if (h?.tags?.includes('current_rotation') || h?.status === 'current_rotation') return true;
-    if (node.ranks?.short_term || node.recentPlays > 0) return true;
+    if (h?.tags?.includes('current_rotation') || h?.status === 'current_rotation') {return true;}
+    if (node.ranks?.short_term || node.recentPlays > 0) {return true;}
     return false;
   }
-  if (!h) return false;
+  if (!h) {return false;}
   // Time-lapse: anything played at all in that calendar year.
-  if (lens.startsWith('year_')) return (h.byYear?.[lens.slice(5)] || 0) > 0;
-  if (h.status === lens) return true;
-  if (Array.isArray(h.tags) && h.tags.includes(lens)) return true;
+  if (lens.startsWith('year_')) {return (h.byYear?.[lens.slice(5)] || 0) > 0;}
+  if (h.status === lens) {return true;}
+  if (Array.isArray(h.tags) && h.tags.includes(lens)) {return true;}
   return false;
 }
 
@@ -116,8 +116,8 @@ export class CelestialFactory {
     const fl = node.focusLevel ?? 1;
     node.fadeTargets?.forEach(({ material, baseOpacity, isUniform }) => {
       const v = baseOpacity * Math.min(1.0, fl);
-      if (isUniform && material.uniforms?.uOpacity) material.uniforms.uOpacity.value = v;
-      else material.opacity = v;
+      if (isUniform && material.uniforms?.uOpacity) {material.uniforms.uOpacity.value = v;}
+      else {material.opacity = v;}
     });
     if (node.shaderMaterial?.uniforms?.uOpacity) {
       node.shaderMaterial.uniforms.uOpacity.value = Math.min(1, fl);
@@ -126,9 +126,9 @@ export class CelestialFactory {
       const vis = Boolean(node.meshGroup?.visible !== false);
       node.sphereMesh.visible = vis;
       node.sphereMesh.material.depthWrite = true;
-      if (node.ring) node.ring.visible = vis;
+      if (node.ring) {node.ring.visible = vis;}
     }
-    if (node.light) node.light.intensity = SUN_LIGHT_INTENSITY * Math.max(0.45, Math.min(1.2, fl));
+    if (node.light) {node.light.intensity = SUN_LIGHT_INTENSITY * Math.max(0.45, Math.min(1.2, fl));}
   }
 
   buildGenreSun(node) {
@@ -193,7 +193,7 @@ export class CelestialFactory {
       }
     });
     geometry.setAttribute('aInfo', new THREE.InstancedBufferAttribute(info, 3));
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    if (mesh.instanceColor) {mesh.instanceColor.needsUpdate = true;}
 
     this.artistMesh = mesh;
     this.artistNodes = artistNodes;
@@ -203,7 +203,7 @@ export class CelestialFactory {
   }
 
   updateArtistInstances(hoveredNode = null) {
-    if (!this.artistMesh) return;
+    if (!this.artistMesh) {return;}
     const m = this._am || (this._am = new THREE.Matrix4());
     const q = this._aq || (this._aq = new THREE.Quaternion());
     const sc = this._as || (this._as = new THREE.Vector3());
@@ -222,7 +222,7 @@ export class CelestialFactory {
       const showDecor = activeVisible && isLit;
       for (const d of node.decor) {
         d.visible = showDecor;
-        if (!showDecor) continue;
+        if (!showDecor) {continue;}
         d.position.copy(h.position);
         const s = r * h.scale.x * d.userData.size;
         d.scale.setScalar(s);
@@ -259,7 +259,7 @@ export class CelestialFactory {
     });
     geometry.setAttribute('aMoonInfo', new THREE.InstancedBufferAttribute(moonInfo, 3));
     mesh.count = trackNodes.length;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    if (mesh.instanceColor) {mesh.instanceColor.needsUpdate = true;}
 
     this.trackMesh = mesh;
     this.trackNodes = trackNodes;
@@ -269,7 +269,7 @@ export class CelestialFactory {
   }
 
   updateTrackInstances(hoveredNode = null) {
-    if (!this.trackMesh) return;
+    if (!this.trackMesh) {return;}
     const m = this._m || (this._m = new THREE.Matrix4());
     const q = this._q || (this._q = new THREE.Quaternion());
     const euler = this._e || (this._e = new THREE.Euler());
@@ -295,8 +295,8 @@ export class CelestialFactory {
   }
 
   nodeFromHit(hit) {
-    if (hit.object === this.trackMesh) return this.trackNodes[hit.instanceId] || null;
-    if (hit.object === this.artistMesh) return this.artistNodes[hit.instanceId] || null;
+    if (hit.object === this.trackMesh) {return this.trackNodes[hit.instanceId] || null;}
+    if (hit.object === this.artistMesh) {return this.artistNodes[hit.instanceId] || null;}
     return hit.object.userData.node || null;
   }
 
@@ -305,7 +305,7 @@ export class CelestialFactory {
       const child = this.focusHighlightGroup.children[0];
       this.focusHighlightGroup.remove(child);
       child.geometry?.dispose();
-      if (child.material && !child.material.map) child.material.dispose();
+      if (child.material && !child.material.map) {child.material.dispose();}
     }
     this.dynamicCollabMarkers = [];
     this.dynamicConnectionTubes = [];
@@ -328,7 +328,7 @@ export class CelestialFactory {
 
   rebuildFocusHighlights(activeNode, artistTracks = [], collabArtists = []) {
     this.clearFocusHighlights();
-    if (!activeNode) return;
+    if (!activeNode) {return;}
 
     if (activeNode.type === 'artist') {
       const baseColor = activeNode.color || STARLIGHT_HEX;
@@ -341,11 +341,11 @@ export class CelestialFactory {
       const sortedTracks = artistTracks.slice().sort((a, b) => (a.moonRadius || 0) - (b.moonRadius || 0));
       for (const tNode of sortedTracks) {
         const mr = tNode?.moonRadius;
-        if (!mr) continue;
+        if (!mr) {continue;}
         if (!uniqueOrbitRadii.some(existing => Math.abs(existing - mr) < 1.1)) {
           uniqueOrbitRadii.push(mr);
         }
-        if (uniqueOrbitRadii.length >= 6) break;
+        if (uniqueOrbitRadii.length >= 6) {break;}
       }
       uniqueOrbitRadii.forEach(mr => {
         const orbitLine = createSolidOrbitLine(mr, baseColor, 0.22, Math.PI / 2.0, 0);
@@ -377,11 +377,11 @@ export class CelestialFactory {
         );
 
         const otherIds = new Set();
-        if (tNode.artistId && tNode.artistId !== activeNode.id) otherIds.add(tNode.artistId);
+        if (tNode.artistId && tNode.artistId !== activeNode.id) {otherIds.add(tNode.artistId);}
         (tNode.featArtistIds || []).forEach(fId => {
-          if (fId && fId !== activeNode.id) otherIds.add(fId);
+          if (fId && fId !== activeNode.id) {otherIds.add(fId);}
         });
-        if (tNode.featArtistId && tNode.featArtistId !== activeNode.id) otherIds.add(tNode.featArtistId);
+        if (tNode.featArtistId && tNode.featArtistId !== activeNode.id) {otherIds.add(tNode.featArtistId);}
 
         otherIds.forEach(otherId => {
           const cNode = collabById.get(otherId);
@@ -456,7 +456,7 @@ export class CelestialFactory {
   disposeBatches() {
     this.clearFocusHighlights();
     [this.trackMesh, this.artistMesh, this.edgeLines, this.pulseMesh].forEach(obj => {
-      if (!obj) return;
+      if (!obj) {return;}
       this.scene.remove(obj);
       obj.geometry?.dispose();
       obj.material?.dispose();
@@ -508,7 +508,7 @@ export class CelestialFactory {
     pulseMesh.count = pulseEdges.length;
     pulseMesh.frustumCulled = false;
     pulseEdges.forEach((e, i) => pulseMesh.setColorAt(i, new THREE.Color(e.color || e.source?.color || STARLIGHT_HEX)));
-    if (pulseMesh.instanceColor) pulseMesh.instanceColor.needsUpdate = true;
+    if (pulseMesh.instanceColor) {pulseMesh.instanceColor.needsUpdate = true;}
     this.pulseMesh = pulseMesh;
 
     const pulseParticles = pulseEdges.map((edge, idx) => ({
@@ -535,7 +535,7 @@ export class CelestialFactory {
   }
 
   updateEdgeGeometry(edges) {
-    if (!this.edgeLines) return;
+    if (!this.edgeLines) {return;}
     const pos = this.edgeLines.geometry.attributes.position;
     const arr = pos.array;
     for (const e of edges) {
@@ -560,7 +560,7 @@ export class CelestialFactory {
   }
 
   updatePulses(pulseParticles, orbitSpeed) {
-    if (!this.pulseMesh) return;
+    if (!this.pulseMesh) {return;}
     const speedScale = Math.max(0.25, orbitSpeed);
     const m = this._pm || (this._pm = new THREE.Matrix4());
     const v = this._pv || (this._pv = new THREE.Vector3());
@@ -623,11 +623,11 @@ export class CelestialFactory {
           if (n.type === 'track' && activeNode.neighbors?.has(n.id) && n.meshGroup?.visible !== false) {
             artistTrackIds.add(n.id);
             artistTrackNodes.push(n);
-            if (n.artistId && n.artistId !== activeNode.id) collabArtistIds.add(n.artistId);
+            if (n.artistId && n.artistId !== activeNode.id) {collabArtistIds.add(n.artistId);}
             (n.featArtistIds || []).forEach(fId => {
-              if (fId !== activeNode.id) collabArtistIds.add(fId);
+              if (fId !== activeNode.id) {collabArtistIds.add(fId);}
             });
-            if (n.featArtistId && n.featArtistId !== activeNode.id) collabArtistIds.add(n.featArtistId);
+            if (n.featArtistId && n.featArtistId !== activeNode.id) {collabArtistIds.add(n.featArtistId);}
           }
         });
 
@@ -660,7 +660,7 @@ export class CelestialFactory {
           n.focusTarget = target;
           n.lensScale = scale;
           n.roleCode = roleCode;
-          if (target >= 0.65 || target === 0.0) n.focusLevel = target;
+          if (target >= 0.65 || target === 0.0) {n.focusLevel = target;}
         });
 
         this.rebuildFocusHighlights(activeNode, artistTrackNodes, collabArtistNodes);
@@ -683,9 +683,9 @@ export class CelestialFactory {
       } else if (activeNode?.type === 'track') {
         const involvedArtistIds = new Set();
         const involvedArtistNodes = [];
-        if (activeNode.artistId) involvedArtistIds.add(activeNode.artistId);
+        if (activeNode.artistId) {involvedArtistIds.add(activeNode.artistId);}
         (activeNode.featArtistIds || []).forEach(id => involvedArtistIds.add(id));
-        if (activeNode.featArtistId) involvedArtistIds.add(activeNode.featArtistId);
+        if (activeNode.featArtistId) {involvedArtistIds.add(activeNode.featArtistId);}
 
         nodes.forEach(n => {
           let target = DIM_PLANET_FOCUS;
@@ -710,7 +710,7 @@ export class CelestialFactory {
           n.focusTarget = target;
           n.lensScale = scale;
           n.roleCode = roleCode;
-          if (target >= 0.65 || target === 0.0) n.focusLevel = target;
+          if (target >= 0.65 || target === 0.0) {n.focusLevel = target;}
         });
 
         this.rebuildFocusHighlights(activeNode, [activeNode], involvedArtistNodes);
@@ -730,7 +730,7 @@ export class CelestialFactory {
             // Only add tracks whose primary artist is in this cluster so we don't pull in foreign cluster tracks
             n.neighbors?.forEach(id => {
               const child = trackById.get(id);
-              if (child && child.artistId === n.id) inClusterSet.add(id);
+              if (child && child.artistId === n.id) {inClusterSet.add(id);}
             });
           }
         });
@@ -778,7 +778,7 @@ export class CelestialFactory {
           n.focusTarget = target;
           n.lensScale = scale;
           n.roleCode = roleCode;
-          if (target >= 0.65 || target === 0.0) n.focusLevel = target;
+          if (target >= 0.65 || target === 0.0) {n.focusLevel = target;}
         });
 
         edges.forEach(e => {
@@ -813,7 +813,7 @@ export class CelestialFactory {
           n.focusTarget = target;
           n.lensScale = scale;
           n.roleCode = roleCode;
-          if (target >= 0.65 || target === 0.0) n.focusLevel = target;
+          if (target >= 0.65 || target === 0.0) {n.focusLevel = target;}
         });
 
         edges.forEach(e => {
@@ -848,13 +848,13 @@ export class CelestialFactory {
         }
         this.trackInfo.needsUpdate = true;
       }
-      nodes.forEach(n => { if (n.type === 'genre') this.applyFade(n); });
+      nodes.forEach(n => { if (n.type === 'genre') {this.applyFade(n);} });
     }
 
     let trackInfoDirty = false;
     let artistInfoDirty = false;
     for (const n of nodes) {
-      if (n.focusLevel === undefined) n.focusLevel = 1;
+      if (n.focusLevel === undefined) {n.focusLevel = 1;}
       const isHovered = Boolean(hoveredNode && hoveredNode.id === n.id);
       const target = isHovered ? Math.max(1.3, n.focusTarget ?? 1) : (n.focusTarget ?? 1);
       // Cluster suns: ease the glow out (and back) instead of snapping when focus changes.
@@ -863,10 +863,10 @@ export class CelestialFactory {
         const want = target < 0.85 ? 1 : 0;
         if (sunDim.value !== want) {
           sunDim.value += (want - sunDim.value) * SUN_DIM_LERP;
-          if (Math.abs(want - sunDim.value) < 0.01) sunDim.value = want;
+          if (Math.abs(want - sunDim.value) < 0.01) {sunDim.value = want;}
         }
       }
-      if (Math.abs(n.focusLevel - target) < 0.003) continue;
+      if (Math.abs(n.focusLevel - target) < 0.003) {continue;}
       n.focusLevel = isHovered ? target : (n.focusLevel + (target - n.focusLevel) * FOCUS_LERP);
       if (n.instanceIndex !== undefined && this.trackInfo) {
         this.trackInfo.array[n.instanceIndex * 3] = n.focusLevel;
@@ -878,19 +878,19 @@ export class CelestialFactory {
         artistInfoDirty = true;
       }
     }
-    if (trackInfoDirty) this.trackInfo.needsUpdate = true;
-    if (artistInfoDirty) this.artistInfo.needsUpdate = true;
+    if (trackInfoDirty) {this.trackInfo.needsUpdate = true;}
+    if (artistInfoDirty) {this.artistInfo.needsUpdate = true;}
 
-    if (!this.edgeLines) return;
+    if (!this.edgeLines) {return;}
     const colors = this.edgeLines.geometry.attributes.color;
     let edgesDirty = false;
     for (const e of edges) {
-      if (e.focusTarget === undefined || Math.abs(e.level - e.focusTarget) < 0.002) continue;
+      if (e.focusTarget === undefined || Math.abs(e.level - e.focusTarget) < 0.002) {continue;}
       e.level += (e.focusTarget - e.level) * FOCUS_LERP;
       this.writeEdgeColor(colors.array, e);
       edgesDirty = true;
     }
-    if (edgesDirty) colors.needsUpdate = true;
+    if (edgesDirty) {colors.needsUpdate = true;}
   }
 
   updateSolarShaders(time) {

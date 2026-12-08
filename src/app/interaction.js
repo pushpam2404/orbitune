@@ -15,13 +15,13 @@ export function initInteraction(app) {
   const setPointer = (e) => app.pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
 
   renderer.domElement.addEventListener('pointermove', (e) => {
-    if (activeTouches.size <= 1) setPointer(e);
+    if (activeTouches.size <= 1) {setPointer(e);}
   });
   renderer.domElement.addEventListener('pointerleave', () => app.pointer.set(-9, -9));
   renderer.domElement.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse') {
       activeTouches.add(e.pointerId);
-      if (activeTouches.size > 1) gestureHadMultiTouch = true;
+      if (activeTouches.size > 1) {gestureHadMultiTouch = true;}
     }
     if (activeTouches.size <= 1) {
       downAt = { x: e.clientX, y: e.clientY, time: performance.now() };
@@ -29,11 +29,11 @@ export function initInteraction(app) {
   });
   renderer.domElement.addEventListener('pointerup', (e) => {
     const touch = e.pointerType !== 'mouse';
-    if (touch) activeTouches.delete(e.pointerId);
+    if (touch) {activeTouches.delete(e.pointerId);}
 
     // Never treat the end of a two-finger pinch-zoom or pan gesture as a node tap
     if (touch && (gestureHadMultiTouch || activeTouches.size > 0)) {
-      if (activeTouches.size === 0) gestureHadMultiTouch = false;
+      if (activeTouches.size === 0) {gestureHadMultiTouch = false;}
       app.pointer.set(-9, -9);
       return;
     }
@@ -49,8 +49,8 @@ export function initInteraction(app) {
 
       if (node) {
         selectNode(app, node);
-        if (isDoubleTap) cameraController.zoomBy(0.65);
-        if (touch) navigator.vibrate?.(8);
+        if (isDoubleTap) {cameraController.zoomBy(0.65);}
+        if (touch) {navigator.vibrate?.(8);}
       } else if (isDoubleTap) {
         clearSelection(app);
         cameraController.resetOverview();
@@ -60,15 +60,15 @@ export function initInteraction(app) {
         hud.setSheet(false);
       }
     }
-    if (touch) app.pointer.set(-9, -9);
+    if (touch) {app.pointer.set(-9, -9);}
   });
   renderer.domElement.addEventListener('pointercancel', (e) => {
     activeTouches.delete(e.pointerId);
-    if (activeTouches.size === 0) gestureHadMultiTouch = false;
+    if (activeTouches.size === 0) {gestureHadMultiTouch = false;}
     app.pointer.set(-9, -9);
   });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && AppState.selectedNode && document.activeElement?.tagName !== 'INPUT') clearSelection(app);
+    if (e.key === 'Escape' && AppState.selectedNode && document.activeElement?.tagName !== 'INPUT') {clearSelection(app);}
   });
 }
 
@@ -80,15 +80,15 @@ export function pickNearest(app, x, y, radius, isTouch = false) {
   const v = new THREE.Vector3();
   const hasLens = AppState.activeLens && AppState.activeLens !== 'all';
   for (const n of AppState.nodes) {
-    if (!n.position || n.meshGroup?.visible === false) continue;
-    if (n.type === 'artist' && !AppState.layers.artists) continue;
+    if (!n.position || n.meshGroup?.visible === false) {continue;}
+    if (n.type === 'artist' && !AppState.layers.artists) {continue;}
     if (n.type === 'track') {
-      if (!AppState.layers.tracks) continue;
-      if (!AppState.selectedNode && !hasLens && !isTouch) continue;
-      if (hasLens && !nodeMatchesLens(n, AppState.activeLens)) continue;
+      if (!AppState.layers.tracks) {continue;}
+      if (!AppState.selectedNode && !hasLens && !isTouch) {continue;}
+      if (hasLens && !nodeMatchesLens(n, AppState.activeLens)) {continue;}
     }
     v.copy(n.position).project(camera);
-    if (v.z > 1) continue;
+    if (v.z > 1) {continue;}
     const d = Math.hypot((v.x + 1) / 2 * window.innerWidth - x, (1 - v.y) / 2 * window.innerHeight - y);
     const isFocusedNode = (n.focusTarget ?? 1) >= 0.5;
     if (isFocusedNode && d < bestFocusedD) {
@@ -112,7 +112,7 @@ export function pickNode(app, isTouch = false, allowDimmedFallback = true) {
       interactiveMeshes.push(n.sphereMesh);
     }
   });
-  if (factory.artistMesh && AppState.layers.artists) interactiveMeshes.push(factory.artistMesh);
+  if (factory.artistMesh && AppState.layers.artists) {interactiveMeshes.push(factory.artistMesh);}
   const zoomedIn = camera.position.length() < layout.boundingRadius * 0.95;
   const hasLens = AppState.activeLens && AppState.activeLens !== 'all';
   if (factory.trackMesh && AppState.layers.tracks && (AppState.selectedNode || hasLens || zoomedIn || isTouch)) {
@@ -124,11 +124,11 @@ export function pickNode(app, isTouch = false, allowDimmedFallback = true) {
   let fallbackDimmed = null;
   for (const hit of hits) {
     const node = factory.nodeFromHit(hit);
-    if (!node || node.meshGroup?.visible === false) continue;
+    if (!node || node.meshGroup?.visible === false) {continue;}
     if ((node.focusTarget ?? 1) >= 0.65) {
       return node;
     }
-    if (allowDimmedFallback && !fallbackDimmed) fallbackDimmed = node;
+    if (allowDimmedFallback && !fallbackDimmed) {fallbackDimmed = node;}
   }
   return fallbackDimmed;
 }

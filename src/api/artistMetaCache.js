@@ -17,13 +17,13 @@ export function loadArtistMeta() {
   const now = Date.now();
   Object.keys(all).forEach(id => {
     const age = now - (all[id]?.t || 0);
-    if (age > MAX_AGE_MS || (!all[id]?.g?.length && age > EMPTY_MAX_AGE_MS)) delete all[id];
+    if (age > MAX_AGE_MS || (!all[id]?.g?.length && age > EMPTY_MAX_AGE_MS)) {delete all[id];}
   });
   return all;
 }
 
 export function saveArtistMeta(newEntries) {
-  if (!newEntries || !Object.keys(newEntries).length) return;
+  if (!newEntries || !Object.keys(newEntries).length) {return;}
   try {
     const all = loadArtistMeta();
     for (const [id, val] of Object.entries(newEntries)) {
@@ -42,12 +42,12 @@ export function saveArtistMeta(newEntries) {
       const sortedKeys = Object.keys(all).sort((a, b) => {
         const aHas = all[a].g?.length ? 1 : 0;
         const bHas = all[b].g?.length ? 1 : 0;
-        if (aHas !== bHas) return aHas - bHas;
+        if (aHas !== bHas) {return aHas - bHas;}
         return (all[a].t || 0) - (all[b].t || 0);
       });
       const dropCount = Math.ceil(sortedKeys.length * 0.25);
-      for (let i = 0; i < dropCount; i++) delete all[sortedKeys[i]];
-      if (!setJson(STORAGE_KEY, all)) console.warn('[artistMetaCache] save failed after pruning');
+      for (let i = 0; i < dropCount; i++) {delete all[sortedKeys[i]];}
+      if (!setJson(STORAGE_KEY, all)) {console.warn('[artistMetaCache] save failed after pruning');}
     }
   } catch (err) {
     console.warn('[artistMetaCache] save failed:', err);
