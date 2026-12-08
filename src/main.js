@@ -54,7 +54,15 @@ async function startUniverse(app) {
   if (import.meta.env.DEV) { window.__orbitune = { loadDataset: (dataset, opts) => loadDataset(app, dataset, opts), AppState }; }
 }
 
+async function startApp() {
+  try {
+    await initApp();
+  } catch (err) {
+    console.error('Orbitune failed to start:', err);
+  }
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   migrateLegacyLocalStorage();
-  initApp().catch(err => console.error('Orbitune failed to start:', err));
+  void startApp();
 });
