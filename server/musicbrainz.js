@@ -1,10 +1,12 @@
 /**
- * MusicBrainz lookup by Spotify artist URL. Two requests regardless of artist count:
- *   1. batch URL lookup (/ws/2/url?resource=...&resource=...) → MusicBrainz artist ids
- *   2. one artist search (arid:a OR arid:b ...) → country, area and community tags
- * MusicBrainz allows ~1 request/second per client, hence the pause between the two.
+ * MusicBrainz lookups: country, area and community tags.
+ *   - by Spotify artist URL, for artists with a Spotify id (two requests per 100 artists)
+ *   - by name, for everyone else, many names per request; names that several artists
+ *     share are settled by one of the listener's own songs
+ * MusicBrainz allows ~1 request/second per client, so every request waits for a slot.
  */
 
+import { setTimeout as sleep } from 'node:timers/promises';
 import { usefulTags } from './tagFilter.js';
 
 const MB_BASE = 'https://musicbrainz.org/ws/2';
@@ -16,9 +18,19 @@ const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
 const cache = new Map();
-import { setTimeout as sleep } from 'node:timers/promises';
+
+const MIN_INTERVAL_MS = 1100;
+let nextSlot = 0;
+
+async function waitForSlot() {
+  const now = Date.now();
+  const slot = Math.max(now, nextSlot);
+  nextSlot = slot + MIN_INTERVAL_MS;
+  await sleep(slot - now);
+}
 
 async function mbGet(path, params, signal, attempt = 0) {
+  await waitForSlot();
   const url = `${MB_BASE}${path}?${params}`;
   const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' }, signal });
   // 503 is MusicBrainz's rate limiter; back off and retry.
@@ -28,6 +40,16 @@ async function mbGet(path, params, signal, attempt = 0) {
   }
   if (!res.ok) { throw new Error(`MusicBrainz HTTP ${res.status}`); }
   return res.json();
+}
+
+function toMeta(artist) {
+  let country;
+  try {
+    country = artist.country ? regionNames.of(artist.country) : null;
+  } catch {
+    country = null;
+  }
+  return { country, area: artist.area?.name || null, tags: usefulTags(artist.tags, artist.name, { max: 8 }) };
 }
 
 async function queryMusicBrainz(spotifyIds, signal) {
@@ -45,8 +67,6 @@ async function queryMusicBrainz(spotifyIds, signal) {
   });
   if (mbidToSpotify.size === 0) { return new Map(); }
 
-  await sleep(1100);
-
   // 2. Country, area and tags for all matched artists in one search.
   const query = [...mbidToSpotify.keys()].map(id => `arid:${id}`).join(' OR ');
   const search = await mbGet('/artist', new URLSearchParams({ query, fmt: 'json', limit: '100' }), signal);
@@ -55,24 +75,13 @@ async function queryMusicBrainz(spotifyIds, signal) {
   (search.artists || []).forEach(a => {
     const spotifyId = mbidToSpotify.get(a.id);
     if (!spotifyId) { return; }
-    let country;
-    try {
-      country = a.country ? regionNames.of(a.country) : null;
-    } catch {
-      country = null;
-    }
-    out.set(spotifyId, {
-      mbid: a.id,
-      country,
-      area: a.area?.name || null,
-      tags: usefulTags(a.tags, a.name)
-    });
+    out.set(spotifyId, toMeta(a));
   });
   return out;
 }
 
 /**
- * Returns { metaById: Map<spotifyId, { mbid, country, area, tags }>, error?: string }. Never throws.
+ * Returns { metaById: Map<spotifyId, { country, area, tags }>, error?: string }. Never throws.
  */
 export async function fetchMusicBrainzArtistMeta(spotifyIds) {
   const metaById = new Map();
@@ -93,7 +102,6 @@ export async function fetchMusicBrainzArtistMeta(spotifyIds) {
   try {
     const found = new Map();
     for (let i = 0; i < missing.length; i += CHUNK_SIZE) {
-      if (i > 0) { await sleep(1100); }
       const part = await queryMusicBrainz(missing.slice(i, i + CHUNK_SIZE), controller.signal);
       part.forEach((v, k) => found.set(k, v));
     }
@@ -110,50 +118,116 @@ export async function fetchMusicBrainzArtistMeta(spotifyIds) {
   }
 }
 
-const squashName = (s) => String(s || '').toLowerCase().normalize('NFKD').replaceAll(/[^a-z0-9]/g, '');
+// Common one-word names crowd each other out of the 100 results, so fewer go in one request.
+const ONE_WORD_GROUP = 5;
+const NAME_GROUP = 20;
+const SONG_GROUP = 10;
+const RESULT_LIMIT = 100;
+// How far ahead of its namesakes an artist must score to be taken without checking a song.
+const CLEAR_LEAD = 15;
+const CLEAR_SCORE = 80;
+const REQUEST_ROOM_MS = 2500;
+// Artists the community has tagged this much are well known enough that the name alone settles it.
+const WELL_TAGGED = 5;
+
+const NOT_FOUND = { country: null, area: null, tags: [], verified: false };
+const nameCache = new Map();
+
+export const squashName = (s) => String(s || '').toLowerCase().normalize('NFKD').replaceAll(/[^\p{L}\p{N}]/gu, '');
+/** "Song (feat. X) - Remastered 2011" → "Song" */
+export const cleanTrackName = (t) => t.replaceAll(/\s*[([].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').trim() || t;
 const quoteLucene = (s) => `"${String(s).replaceAll(/["\\]/g, ' ').trim()}"`;
 
+const isOneWord = (name) => !/\s/.test(name.trim());
+
+const chunk = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
+
+const search = (entity, query) =>
+  mbGet(`/${entity}`, new URLSearchParams({ query, fmt: 'json', limit: String(RESULT_LIMIT) }), AbortSignal.timeout(12_000));
+
 /**
- * For artists without a Spotify id (history imports): find them on MusicBrainz through
- * one of their own songs, which tells same-name artists apart. One recording search
- * per artist (~1/s), then one artist search for country and tags of all matches.
- * @param {Array<{id, name, track}>} artists  most important first
- * @returns {Promise<{ metaById: Map<id, { mbid, country, area, tags }>, looked: number, error?: string }>} never throws
+ * The artist a name clearly refers to, null when MusicBrainz has nobody by that name, or
+ * undefined when it could be one of several and a song has to decide.
  */
-export async function searchMusicBrainzByTrack(artists, budgetMs) {
+export function pickByName(name, results, total) {
+  const want = squashName(name);
+  const [top, second] = results.filter(a => squashName(a.name) === want).sort((x, y) => y.score - x.score);
+  const truncated = total > results.length;
+  if (!top) { return truncated ? undefined : null; }
+  if (second) { return top.score - second.score >= CLEAR_LEAD ? top : undefined; }
+  const couldHideNamesakes = truncated && isOneWord(name);
+  return couldHideNamesakes && top.score < CLEAR_SCORE ? undefined : top;
+}
+
+/** Which MusicBrainz artist recorded the song: Map<our id, MusicBrainz id>. */
+async function matchBySong(artists) {
+  const { recordings = [] } = await search('recording', artists
+    .map(a => `(recording:${quoteLucene(cleanTrackName(a.track))} AND artist:${quoteLucene(a.name)})`).join(' OR '));
+  const credits = recordings.flatMap(r => r['artist-credit'] || []);
+  const mbidById = new Map();
+  artists.forEach(a => {
+    const want = squashName(a.name);
+    const credit = credits.find(c => c.artist?.id && (squashName(c.artist.name) === want || squashName(c.name) === want));
+    if (credit) { mbidById.set(a.id, credit.artist.id); }
+  });
+  return mbidById;
+}
+
+/**
+ * Finds artists by name, checking doubtful names against a song.
+ * @param {Array<{id, name, track?}>} artists  most important first
+ * @returns {Promise<{ metaById: Map<id, { country, area, tags, verified }>, error?: string }>} never throws.
+ *   Artists missing from metaById were not finished (out of time or throttled) and should be retried.
+ */
+export async function searchMusicBrainzByName(artists, budgetMs) {
   const deadline = Date.now() + budgetMs;
-  const mbidFor = new Map(); // mbid → our id
-  let looked = 0;
-  // Artists whose song was actually searched; the rest ran out of time and should be retried.
-  const searched = new Set();
-  try {
-    for (const a of artists) {
-      if (!a.track || Date.now() + 2500 > deadline) { break; }
-      if (looked > 0) { await sleep(1100); }
-      looked++;
-      searched.add(a.id);
-      const query = `recording:${quoteLucene(a.track)} AND artist:${quoteLucene(a.name)}`;
-      const res = await mbGet('/recording', new URLSearchParams({ query, fmt: 'json', limit: '5' }), AbortSignal.timeout(8000));
-      const want = squashName(a.name);
-      for (const rec of res.recordings || []) {
-        const credit = (rec['artist-credit'] || []).find(c => squashName(c.artist?.name || c.name) === want);
-        if (credit?.artist?.id) { mbidFor.set(credit.artist.id, a.id); break; }
-      }
-    }
-    if (!mbidFor.size || Date.now() + 1500 > deadline) { return { metaById: new Map(), looked, searched }; }
-    await sleep(1100);
-    const query = [...mbidFor.keys()].map(id => `arid:${id}`).join(' OR ');
-    const search = await mbGet('/artist', new URLSearchParams({ query, fmt: 'json', limit: '100' }), AbortSignal.timeout(8000));
-    const metaById = new Map();
-    (search.artists || []).forEach(m => {
-      const id = mbidFor.get(m.id);
-      if (!id) { return; }
-      let country;
-      try { country = m.country ? regionNames.of(m.country) : null; } catch { country = null; }
-      metaById.set(id, { mbid: m.id, country, area: m.area?.name || null, tags: usefulTags(m.tags, m.name, { max: 8 }) });
+  const outOfTime = () => Date.now() + REQUEST_ROOM_MS > deadline;
+  const metaById = new Map();
+  const finish = (id, meta) => {
+    nameCache.set(id, { meta, fetchedAt: Date.now() });
+    metaById.set(id, meta);
+  };
+
+  const queue = artists.filter(a => {
+    const hit = nameCache.get(a.id);
+    const fresh = hit && Date.now() - hit.fetchedAt < CACHE_TTL_MS;
+    if (fresh) { metaById.set(a.id, hit.meta); }
+    return !fresh;
+  });
+  const groups = [
+    ...chunk(queue.filter(a => !isOneWord(a.name)), NAME_GROUP),
+    ...chunk(queue.filter(a => isOneWord(a.name)), ONE_WORD_GROUP)
+  ];
+
+  const doubtful = [];
+  const settleBySong = async () => {
+    const group = doubtful.splice(0, SONG_GROUP);
+    const mbidById = await matchBySong(group);
+    const found = mbidById.size
+      ? await search('artist', [...new Set(mbidById.values())].map(id => `arid:${id}`).join(' OR '))
+      : { artists: [] };
+    const artistByMbid = new Map(found.artists.map(a => [a.id, a]));
+    group.forEach(a => {
+      const match = artistByMbid.get(mbidById.get(a.id));
+      finish(a.id, match ? { ...toMeta(match), verified: true } : NOT_FOUND);
     });
-    return { metaById, looked, searched };
+  };
+
+  try {
+    for (const group of groups) {
+      if (outOfTime()) { break; }
+      const { artists: results = [], count = 0 } = await search('artist', group.map(a => `artist:${quoteLucene(a.name)}`).join(' OR '));
+      group.forEach(a => {
+        const match = pickByName(a.name, results, count);
+        if (match) { finish(a.id, { ...toMeta(match), verified: (match.tags || []).length >= WELL_TAGGED }); }
+        else if (match === undefined && a.track) { doubtful.push(a); }
+        else { finish(a.id, NOT_FOUND); }
+      });
+      if (doubtful.length >= SONG_GROUP && !outOfTime()) { await settleBySong(); }
+    }
+    while (doubtful.length && !outOfTime()) { await settleBySong(); }
+    return { metaById };
   } catch (error) {
-    return { metaById: new Map(), looked, searched, error: `MusicBrainz song search failed (${error.message})` };
+    return { metaById, error: `MusicBrainz name search failed (${error.message})` };
   }
 }

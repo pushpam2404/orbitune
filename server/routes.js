@@ -6,7 +6,7 @@ import { isSpotifyConfigured, getRedirectUri, REQUIRED_SCOPES } from './config.j
 import { getSession, saveSession, destroySession, parseCookies, setCookie } from './sessions.js';
 import { buildAuthorizeUrl, exchangeCode, createApi, SpotifyError } from './spotify.js';
 import { buildUniverseDataset } from './universeBuilder.js';
-import { enrichArtists, toCacheEntry } from './enrich.js';
+import { enrichArtists, enrichFromItunes, toCacheEntry } from './enrich.js';
 import { getLocalHistorySummary, getLocalHistoryStatus } from './historyLoader.js';
 
 const STATE_COOKIE = 'orbitune_oauth_state';
@@ -74,8 +74,8 @@ apiRouter.post('/auth/logout', (req, res) => {
 // Background genre lookups for artists the universe load didn't get to.
 // Works both when logged into Spotify and when exploring imported streaming history.
 // Anyone can call this (history-only visitors have no session), and each call spends
-// Last.fm, MusicBrainz and Wikidata quota, so cap it per IP. A full library is a few
-// hundred batches, a few seconds apart. The counter is per serverless instance.
+// MusicBrainz, iTunes and Wikidata quota, so cap it per IP. A full library is a few
+// hundred batches, several seconds apart. The counter is per serverless instance.
 const enrichLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   limit: 200,
@@ -95,10 +95,11 @@ apiRouter.post('/enrich', enrichLimiter, express.json({ limit: '500kb' }), async
     .filter(a => a && typeof a.id === 'string' && typeof a.name === 'string')
     .slice(0, ENRICH_BATCH_MAX)
     .map(a => ({ id: a.id.slice(0, 64), name: a.name.slice(0, 200), track: typeof a.track === 'string' ? a.track.slice(0, 200) : undefined }));
-  const result = await enrichArtists(artists, ENRICH_BUDGET_MS);
-  const artistMeta = {};
-  result.done.forEach(id => { artistMeta[id] = toCacheEntry(result.meta.get(id)); });
-  res.json({ artistMeta, warnings: result.warnings });
+  const lookup = req.body?.source === 'itunes' ? enrichFromItunes : enrichArtists;
+  const result = await lookup(artists, ENRICH_BUDGET_MS);
+  const entriesFor = (ids) => Object.fromEntries([...ids].map(id => [id, toCacheEntry(result.meta.get(id))]));
+  // `gaps`: looked up, but no genres there; the browser asks again with source "itunes".
+  res.json({ artistMeta: entriesFor(result.done), gaps: entriesFor(result.gaps), warnings: result.warnings });
 });
 
 // POST carries the artist metadata the browser already learned (`knownMeta`). The browser

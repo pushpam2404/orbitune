@@ -441,11 +441,11 @@ export class DetailPanel {
     if (node.subgenres?.length) {
       parts.push(section('Genres', el('div', {}, [
         el('div', { class: 'chips' }, node.subgenres.map(g => el('span', { class: 'chip', text: g }))),
-        this.ctx.isDemo() ? null : el('p', { class: 'source-note', text: 'From Last.fm, Wikidata and MusicBrainz.' })
+        this.ctx.isDemo() ? null : el('p', { class: 'source-note', text: 'From Wikidata, MusicBrainz and iTunes.' })
       ])));
     } else if (!this.ctx.isDemo()) {
       const note = node.doubtedTags?.length
-        ? `Last.fm tags this name as ${node.doubtedTags.join(', ')}, which doesn’t match anything you play it with, so those tags probably belong to another artist with the same name. They’re placed by the artists you play alongside them instead.`
+        ? `This name is listed as ${node.doubtedTags.join(', ')}, which doesn’t match anything you play it with, so those genres probably belong to another artist with the same name. They’re placed by the artists you play alongside them instead.`
         : 'No genre data found for this artist yet, so they’re placed by home country, collaborations and the artists you play alongside them.';
       parts.push(section('Genres', el('p', { class: 'empty-note', text: note })));
     }

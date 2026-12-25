@@ -13,7 +13,7 @@ This file provides comprehensive architectural and operational context to Claude
 * **Song Moon (`type: 'track'`)**: An individual track orbiting its primary artist planet on an inclined orbit, rendered via `InstancedMesh` as a flat-faceted crystal (`IcosahedronGeometry(1, 0)` with `createMoonCrystalMaterial()` in `planetShader.js`).
 * **Connection Lines & Focus Tubes**: `LineSegments` for overview connections (`artist_genre`, `artist_bridge`, `track_artist`, `track_collab`) plus weighted 3D `CylinderGeometry` tubes and orbital rings when focusing on a specific artist or song.
 
-The frontend uses plain ES modules and vanilla JS/CSS (zero UI framework). A lightweight Express backend in `server/` (and `api/index.js` on Vercel) handles stateless Spotify OAuth, live signal fetching, and multi-source metadata enrichment (Wikidata, MusicBrainz, Last.fm).
+The frontend uses plain ES modules and vanilla JS/CSS (zero UI framework). A lightweight Express backend in `server/` (and `api/index.js` on Vercel) handles stateless Spotify OAuth, live signal fetching, and multi-source metadata enrichment (Wikidata, MusicBrainz, iTunes).
 
 ---
 
@@ -31,7 +31,6 @@ npm start           # production (--production flag, works on Windows): Express 
 * **Environment Variables (`.env`)**:
   * `SPOTIFY_CLIENT_ID` & `SPOTIFY_CLIENT_SECRET`: Spotify Developer App credentials.
   * `SESSION_SECRET`: Secret used to derive the AES-256-GCM key for the stateless `orbitune_session` cookie (falls back to `SPOTIFY_CLIENT_SECRET`).
-  * `LASTFM_API_KEY`: Optional but recommended; enables Last.fm track/artist tag enrichment (`server/lastfm.js`).
   * `PORT`: Local server port (defaults to `5173`, often run on `5180`).
 * **Spotify Loopback Rule**: Spotify rejects `http://localhost`; always use `http://127.0.0.1:<PORT>/api/auth/callback`.
 
@@ -50,7 +49,7 @@ Any AI agent modifying Orbitune **must** preserve these invariants:
 * **Never** call the Spotify Web API inside background enrichment loops.
 * Live Spotify OAuth signals (`topArtistsByRange`, `topTracksByRange`, `recent`, `saved`) are cached in `localStorage` under `orbitune_spotify_signals_v1` for **6 hours** (`SPOTIFY_CACHE_TTL_MS` in `src/api/backendClient.js`).
 * Logged-in loads always take the browser path (`buildBrowserHistoryUniverse`), which reads/writes that cache. `fetchUniverse` only sends a logged-in load to the full server path when the server has a local history folder (`/api/history/status`, local dev), because the server path never fills the cache and would call Spotify on every reload.
-* All artist genre/country enrichment goes exclusively through `POST /api/enrich` (`server/enrich.js` → Wikidata SPARQL, MusicBrainz, Last.fm) and is cached per artist in `localStorage` (`src/api/artistMetaCache.js`).
+* All artist genre/country enrichment goes exclusively through `POST /api/enrich` (`server/enrich.js` → Wikidata SPARQL, MusicBrainz, then iTunes for the gaps) and is cached per artist in `localStorage` (`src/api/artistMetaCache.js`).
 * **Zero Hardcoding**: Never add hardcoded artist-to-genre or artist-to-country lookup tables.
 
 ### 3.3 100% Opaque 3D Celestial Bodies & Non-Glowing Central Cluster Planets
@@ -95,7 +94,7 @@ Any AI agent modifying Orbitune **must** preserve these invariants:
   * **How genres relate** (`server/clustering.js` → `buildTagVectors`): TF-IDF over genre + `@country` tags, expanded with tag relatedness learned from co-occurrence in the library (PPMI, `RELATED_WEIGHT`).
   * **Naming** (`server/clusterNaming.js`): BERTopic-style class-based TF-IDF over nameable tags, weighted by √listening, with a consensus floor (`MIN_SUPPORT` of the cluster's listening, at least 2 artists). Never `Artist & Co.`, moods, invented themes, or made-up audio features (there are none: the old hash-based `estimatedFeatures` were removed). If a group can't get an unused real-genre name it returns `duplicateOf` and the groups merge.
   * **Genre groups** (`clusterArtists`): a Louvain group exists only if `MIN_GENRE_SHARE` (25%) of its listening has real genres; otherwise its artists join the most similar genre group (co-listening, collaborations, tags) or **Genre Unknown**. Artists with no signal at all also go to Genre Unknown; never place them by guesswork.
-* **Same-name artists (`server/enrich.js`)**: history-only artists whose Last.fm tags are missing or came from the shared artist page are looked up on MusicBrainz through one of their own songs (`searchMusicBrainzByTrack`). If Last.fm's artist page links a different MusicBrainz artist (`lastfmArtistMbid`), its tags are dropped. Tags resting only on the artist page are flagged `u`, and `doubtGenresAgainstContext` drops them when they fit none of the artists you play alongside it; the detail panel then says so (`doubtedTags`).
+* **Same-name artists (`server/musicbrainz.js`)**: history-only artists are looked up on MusicBrainz by name, many per request (`searchMusicBrainzByName`). Names several artists share are settled by one of the listener's own songs. Artists matched by name alone with few tags, and every iTunes genre (`server/itunes.js`), are flagged `u`, and `doubtGenresAgainstContext` drops flagged genres when they fit none of the artists you play alongside; the detail panel then says so (`doubtedTags`). Lookups that were throttled or ran out of time are left out of the reply and retried, never cached as blank.
 * **Taste tests (`tests/tastes/`)**: `generate.mjs` builds Spotify-format histories for 8 very different listeners from Last.fm's public charts, `truth.mjs` records which chart each artist came from, and `run.mjs` runs the full pipeline and reports group names plus purity / Adjusted Rand Index against that truth. Run `node tests/tastes/run.mjs` after any change to tags, similarity, clustering or naming. Fixtures and lookup cache live in the gitignored `tests/tastes/.cache/`. Current mean: ARI 0.683, purity 0.855 (the old hardcoded pipeline: 0.524 / 0.731).
 * **Metadata Caching & POST Ceiling (`src/api/backendClient.js`, `server/enrich.js`, `src/api/artistMetaCache.js`)**:
   * `MAX_POST_KNOWN_META` is set to 8,000 so large libraries transmit full metadata to `/api/universe` without truncation loops.

@@ -237,8 +237,8 @@ function embed3d(n, neighbors, labels) {
  * @param {Map<string, number>} together  same key → how often they're played/liked side by side
  */
 /**
- * Last.fm merges artists who share a name into one page, so a small artist can inherit
- * a famous namesake's tags (Indian rapper King tagged "metal"). Catch that from the
+ * Artists matched by name alone can inherit a famous namesake's tags (Indian rapper
+ * King tagged "new wave"). Catch that from the
  * listening itself: if the artists you play with it (sessions, collaborations) sound
  * alike and its tags resemble none of them, its tags describe someone else. Those
  * genres are dropped, so it's placed by what you play it with instead.
@@ -259,7 +259,7 @@ function doubtGenresAgainstContext(artists, byId, collabs, together, cosine) {
 
   const doubted = new Set();
   artists.forEach(a => {
-    // Only tags that rest on Last.fm's shared artist page alone are open to doubt;
+    // Only tags matched by name alone are open to doubt;
     // confirmed tags stand even when you play the artist among very different music.
     if (!a.genres?.length || !a.unverifiedTags || !a.vecIdx.length) { return; }
     const ctx = [...(partners.get(a.id) || new Map())].flatMap(([q, w]) => {

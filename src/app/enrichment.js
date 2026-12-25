@@ -3,7 +3,11 @@ import { enrichArtists } from '../api/backendClient.js';
 import { saveArtistMeta } from '../api/artistMetaCache.js';
 import { loadLive } from './universe.js';
 
-const ENRICH_BATCH = 40;
+const MUSICBRAINZ_BATCH = 40;
+// iTunes allows ~20 lookups a minute, one artist each.
+const ITUNES_BATCH = 5;
+// Waits after a batch that failed or got nowhere; the lookups stop when they run out.
+const RETRY_DELAYS_MS = [10_000, 60_000, 300_000];
 // Auto-refine every time this many artists get new genres (and once more when the
 // lookups finish), after this long without interaction.
 const AUTO_REFINE_EVERY = 200;
@@ -22,66 +26,73 @@ function isIdle(app) {
     performance.now() - app.lastInteraction > AUTO_REFINE_IDLE_MS;
 }
 
-export async function enrichInBackground(app, unenrichedArtists) {
-  const { hud } = app;
+async function lookUp(batch, source) {
+  try {
+    return await enrichArtists(batch, source);
+  } catch (error) {
+    return { artistMeta: {}, gaps: {}, warnings: [error.message] };
+  }
+}
+
+/**
+ * Looks everyone up on Wikidata/MusicBrainz first, then asks iTunes about the ones they
+ * have no genres for. `app.genreGaps` remembers those across refines, so a refined map
+ * doesn't start them over.
+ */
+export async function enrichInBackground(app, pendingArtists) {
+  const { hud, genreGaps } = app;
   const run = ++app.enrichRun;
-  let waitingToFetchCount = unenrichedArtists.length;
-  let newlyResolvedForReloadCount = 0;
+  const main = pendingArtists.filter(a => !genreGaps.has(a.id));
+  const leftovers = pendingArtists.filter(a => genreGaps.has(a.id));
+  let readyCount = 0;
+  let failures = 0;
 
   const applyResolvedNow = async () => {
     app.enrichRun++;
     hud.updateEnrichmentStatus({ waitingCount: 0, readyOnReloadCount: 0 });
     await loadLive(app, { skipInitialEnrich: true, refine: true });
   };
+  const showStatus = (waitingCount) =>
+    hud.updateEnrichmentStatus({ waitingCount, readyOnReloadCount: readyCount, onApply: applyResolvedNow });
 
-  hud.updateEnrichmentStatus({
-    waitingCount: waitingToFetchCount,
-    readyOnReloadCount: newlyResolvedForReloadCount,
-    onApply: applyResolvedNow
-  });
+  showStatus(pendingArtists.length);
 
-  for (let i = 0; i < unenrichedArtists.length && run === app.enrichRun; i += ENRICH_BATCH) {
-    const batch = unenrichedArtists.slice(i, i + ENRICH_BATCH);
-    try {
-      // Calls Wikidata/Last.fm/MusicBrainz ONLY (never Spotify)
-      const { artistMeta } = await enrichArtists(batch);
-      if (run !== app.enrichRun) { return; }
+  while (main.length || leftovers.length) {
+    const useItunes = !main.length;
+    const queue = useItunes ? leftovers : main;
+    const batch = queue.splice(0, useItunes ? ITUNES_BATCH : MUSICBRAINZ_BATCH);
+    const { artistMeta, gaps, warnings } = await lookUp(batch, useItunes ? 'itunes' : 'musicbrainz');
+    if (run !== app.enrichRun) { return; }
 
-      const toSave = {};
-      for (const item of batch) {
-        const id = item.id || item;
-        // An artist missing from the reply ran out of time (or Last.fm still owes a lookup):
-        // leave it unsaved so the next load tries again instead of caching a blank.
-        const meta = artistMeta?.[id];
-        if (!meta) { continue; }
-        toSave[id] = meta;
-        const genres = meta.g || meta.genres;
-        if (Array.isArray(genres) && genres.length > 0) {
-          newlyResolvedForReloadCount++;
-        }
-      }
-      saveArtistMeta(toSave);
+    Object.entries(artistMeta).forEach(([id, meta]) => {
+      if (!meta.c.length) { meta.c = genreGaps.get(id)?.c || []; }
+      if (meta.g.length) { readyCount++; }
+    });
+    saveArtistMeta(artistMeta);
+    Object.entries(gaps).forEach(([id, meta]) => genreGaps.set(id, meta));
+    leftovers.push(...batch.filter(a => gaps[a.id]));
 
-      // Artists the server ran out of time for go to the back of the queue, as long as this
-      // batch made progress (so a lookup that never succeeds cannot loop forever).
-      const unresolved = batch.filter(item => !artistMeta?.[item.id || item]);
-      if (unresolved.length && unresolved.length < batch.length) { unenrichedArtists.push(...unresolved); }
-
-      waitingToFetchCount = Math.max(0, unenrichedArtists.length - (i + batch.length));
-      const finished = waitingToFetchCount === 0;
-      if (newlyResolvedForReloadCount > 0 && (finished || newlyResolvedForReloadCount >= AUTO_REFINE_EVERY) && isIdle(app)) {
-        // The refined map starts its own lookup loop for whatever is still pending.
-        void applyResolvedNow();
+    // Unfinished artists are never saved as blank: they go to the back of the queue.
+    const unfinished = batch.filter(a => !artistMeta[a.id] && !gaps[a.id]);
+    queue.push(...unfinished);
+    if (unfinished.length === batch.length) {
+      console.warn('Genre lookup got nowhere:', warnings.join(' '));
+      if (failures === RETRY_DELAYS_MS.length) {
+        showStatus(0);
         return;
       }
-      hud.updateEnrichmentStatus({
-        waitingCount: waitingToFetchCount,
-        readyOnReloadCount: newlyResolvedForReloadCount,
-        onApply: applyResolvedNow
-      });
-    } catch (error) {
-      console.warn('Background genre lookup stopped:', error);
-      break;
+      await new Promise(resolve => { setTimeout(resolve, RETRY_DELAYS_MS[failures++]); });
+      if (run !== app.enrichRun) { return; }
+      continue;
     }
+    failures = 0;
+
+    const waitingCount = main.length + leftovers.length;
+    if (readyCount > 0 && (waitingCount === 0 || readyCount >= AUTO_REFINE_EVERY) && isIdle(app)) {
+      // The refined map starts its own lookup loop for whatever is still pending.
+      void applyResolvedNow();
+      return;
+    }
+    showStatus(waitingCount);
   }
 }

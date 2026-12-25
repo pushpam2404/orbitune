@@ -1,15 +1,17 @@
 /**
  * Remembers artist genres/countries the backend has already looked up, so each load
- * only asks Wikidata/MusicBrainz/Last.fm about artists it hasn't seen. This is the
+ * only asks Wikidata/MusicBrainz/iTunes about artists it hasn't seen. This is the
  * app's only persistent cache; it lives in this browser, so no database is needed.
- * Entry shape: { g: string[] genres, c: string[] countries, t: lookup time (ms) }.
+ * Entry shape: { g: string[] genres, c: string[] countries, t: lookup time (ms),
+ * v: lookup version, u?: 1 when matched by name only }.
  */
 
+import { GENRE_LOOKUP_VERSION } from '../config/constants.js';
 import { getJson, setJson } from './storage.js';
 
 const STORAGE_KEY = 'orbitune_artist_meta_v1';
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
-// "Nothing found" is only remembered for a week: tags get added to Wikidata, MusicBrainz and Last.fm over time.
+// "Nothing found" is only remembered for a week: tags get added to Wikidata and MusicBrainz over time.
 const EMPTY_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function loadArtistMeta() {
@@ -17,7 +19,7 @@ export function loadArtistMeta() {
   const now = Date.now();
   Object.keys(all).forEach(id => {
     const age = now - (all[id]?.t || 0);
-    if (age > MAX_AGE_MS || (!all[id]?.g?.length && age > EMPTY_MAX_AGE_MS)) { delete all[id]; }
+    if (all[id]?.v !== GENRE_LOOKUP_VERSION || age > MAX_AGE_MS || (!all[id]?.g?.length && age > EMPTY_MAX_AGE_MS)) { delete all[id]; }
   });
   return all;
 }
@@ -31,9 +33,9 @@ export function saveArtistMeta(newEntries) {
         const entry = {
           g: Array.isArray(val.g) ? val.g : [],
           c: Array.isArray(val.c) ? val.c : [],
-          t: Number(val.t) || Date.now()
+          t: Number(val.t) || Date.now(),
+          v: GENRE_LOOKUP_VERSION
         };
-        if (val.l) { entry.l = Number(val.l); }
         if (val.u) { entry.u = 1; }
         all[id] = entry;
       }

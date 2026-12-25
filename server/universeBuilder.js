@@ -20,7 +20,7 @@ const MAX_TOP_ITEMS_PER_RANGE = 200;
 const MAX_SAVED_TRACKS = 5000;
 const PAGE_CONCURRENCY = 4;
 
-// Time budget for Last.fm's per-artist lookups on one load (they run alongside the others).
+// Time budget for the genre lookups on one load.
 const METADATA_BUDGET_MS = 22_000;
 // Unknown artists looked up during the initial load; the rest happen automatically in the background (/api/enrich).
 const INITIAL_ENRICH_LIMIT = 300;
@@ -150,7 +150,7 @@ export async function buildUniverseDataset(
   const firstBatch = state.unknown.slice(0, INITIAL_ENRICH_LIMIT);
   const [enriched, vocabulary] = await Promise.all([enrichArtists(firstBatch, METADATA_BUDGET_MS), getGenreVocabulary()]);
   diagnostics.warnings.push(...enriched.warnings);
-  diagnostics.lastfm = enriched.stats;
+  diagnostics.lookups = enriched.stats;
   diagnostics.metadataMs = Date.now() - metaStart;
 
   return assembleUniverseFromSignals(state, {

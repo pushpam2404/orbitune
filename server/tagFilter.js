@@ -1,5 +1,5 @@
 /**
- * Community tags (MusicBrainz, Last.fm) as fetched: drops only tags that are the
+ * Community tags (MusicBrainz) as fetched: drops only tags that are the
  * artist's own name. Whether a tag is a genre at all is decided later, from data, in
  * src/etl/genreSignals.js (curated catalogue, languages, places, coherence).
  */

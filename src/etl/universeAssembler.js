@@ -477,7 +477,7 @@ export function assembleUniverseFromSignals(
       genres: bridge ? [clusterId, bridge.clusterId] : [clusterId],
       bridgeWeight: bridge ? bridge.weight : 0,
       subgenres: doubtedGenres.has(a.id) ? [] : artistGenres.get(a.id).slice(0, 6).map(titleCase),
-      // Tags Last.fm gave this name that don't fit what you play it with (likely a namesake).
+      // Genres found under this name that don't fit what you play it with (likely a namesake).
       doubtedTags: doubtedGenres.has(a.id) ? artistGenres.get(a.id).slice(0, 3).map(titleCase) : undefined,
       basePlays: Math.max(10, Math.round(artistScore.get(a.id) || 10)),
       ranks: artistRanks.get(a.id) || {},

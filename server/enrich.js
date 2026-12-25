@@ -2,19 +2,17 @@
  * Artist metadata lookups shared by /api/universe (a first batch on load) and
  * /api/enrich (the rest, in the background while the page is open).
  *
- * For each artist: Wikidata (genres, country, occupation) and MusicBrainz (country,
- * tags) by exact Spotify id, plus Last.fm tags (via the artist's most-played song,
- * which tells same-name artists apart). The browser stores the results and sends them
- * back as `knownMeta`, so nothing needs a database and no artists are hardcoded.
+ * Artists with a Spotify id are matched exactly on Wikidata (genres, country, occupation)
+ * and MusicBrainz (country, tags). Anyone still without genres is looked up on MusicBrainz
+ * by name, then on iTunes in a separate, slower pass. The browser stores the results and
+ * sends them back as `knownMeta`, so nothing needs a database and no artists are hardcoded.
  */
 import { normalizeGenre } from '../src/config/genreTaxonomy.js';
 import { fetchWikidataArtistMeta } from './genreEnrichment.js';
-import { fetchMusicBrainzArtistMeta, searchMusicBrainzByTrack } from './musicbrainz.js';
-import { fetchLastfmTags, isLastfmConfigured, lastfmArtistMbid } from './lastfm.js';
+import { fetchItunesGenres } from './itunes.js';
+import { fetchMusicBrainzArtistMeta, searchMusicBrainzByName } from './musicbrainz.js';
 import { tagsContradictCountry, isPurePlaceTag, tagToCountry } from './places.js';
 
-// Bump when the Last.fm lookup method changes, so browsers re-check their cached artists.
-const LASTFM_METHOD_VERSION = 4;
 // Same cap for fresh and remembered genres, so a cached load clusters identically.
 const MAX_GENRES_PER_ARTIST = 16;
 // Client-cached metadata is trusted this long; "nothing found" is rechecked sooner.
@@ -25,123 +23,82 @@ const KNOWN_EMPTY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export function isFreshMeta(m) {
   if (!m || !Array.isArray(m.g)) { return false; }
   const age = Date.now() - (Number(m.t) || 0);
-  const ttl = m.g.length ? KNOWN_META_TTL_MS : KNOWN_EMPTY_TTL_MS;
-  if (age >= ttl) { return false; }
-  // If entry already has known genres, it is valid and fresh!
-  if (m.g.length > 0) { return true; }
-  // If empty and Last.fm is configured, ensure it was checked with a supported Last.fm version
-  if (isLastfmConfigured() && Number(m.l || 0) < 3) { return false; }
-  return true;
+  return age < (m.g.length ? KNOWN_META_TTL_MS : KNOWN_EMPTY_TTL_MS);
 }
 
-/** knownMeta comes from the browser: keep only well-formed strings. */
+const isSpotifyId = (id) => /^[0-9A-Za-z]{22}$/.test(id);
+
+const describesSound = (tags = []) => tags.some(t => !isPurePlaceTag(t));
+
+function splitPlaces(tags, countries) {
+  const musical = tags.filter(t => !isPurePlaceTag(t));
+  if (countries.length) { return { musical, countries }; }
+  const inferred = tags.filter(isPurePlaceTag).map(tagToCountry).find(Boolean);
+  return { musical, countries: inferred ? [inferred] : [] };
+}
 
 /**
  * Looks up the given artists (in priority order) within budgetMs.
  * @param {Array<{id, name, track?}>} artists
- * @returns {Promise<{ meta: Map<id, {g, c}>, done: Set<id>, warnings: string[], stats: object }>}
- *   `done` = artists whose lookup is complete (safe for the browser to remember).
+ * @returns {Promise<{ meta: Map<id, {g, c, u?}>, done: Set<id>, gaps: Set<id>, warnings: string[], stats: object }>}
+ *   `done` = genres found (safe for the browser to remember); `gaps` = looked up, but no
+ *   genres here. Artists in neither ran out of time and should be retried.
  */
 export async function enrichArtists(artists, budgetMs) {
   const started = Date.now();
-  const warnings = [];
-  // Only query Wikidata and MusicBrainz for real 22-char Spotify artist IDs;
-  // Last.fm looks up by artist name + signature track so it works for all artists.
-  const spotifyIds = artists.map(a => a.id).filter(id => /^[0-9A-Za-z]{22}$/.test(id));
+  const spotifyIds = artists.map(a => a.id).filter(isSpotifyId);
   const noMeta = { metaById: new Map() };
-  const [wd, mb, lf] = artists.length
-    ? await Promise.all([
-      spotifyIds.length ? fetchWikidataArtistMeta(spotifyIds) : noMeta,
-      spotifyIds.length ? fetchMusicBrainzArtistMeta(spotifyIds) : noMeta,
-      // Last.fm gets 60% of the budget; the rest is kept for the MusicBrainz song search below.
-      fetchLastfmTags(artists, Math.round(budgetMs * 0.6))
-    ])
-    : [noMeta, noMeta, { tagsById: new Map(), viaById: new Map(), looked: 0, viaTrack: 0, skipped: 0 }];
+  const [wd, mb] = spotifyIds.length
+    ? await Promise.all([fetchWikidataArtistMeta(spotifyIds), fetchMusicBrainzArtistMeta(spotifyIds)])
+    : [noMeta, noMeta];
+
+  const withoutGenres = artists.filter(a => !describesSound(wd.metaById.get(a.id)?.genres) && !describesSound(mb.metaById.get(a.id)?.tags));
+  const byName = await searchMusicBrainzByName(withoutGenres, budgetMs - (Date.now() - started));
+
+  const warnings = [];
   if (wd.error) { warnings.push(`Wikidata lookup failed (${wd.error}).`); }
   if (mb.error) { warnings.push(`MusicBrainz lookup failed (${mb.error}).`); }
-  if (lf.error) { warnings.push(`${lf.error}; the rest will be looked up later.`); }
+  if (byName.error) { warnings.push(byName.error); }
 
-  // History-only artists (no Spotify id) whose Last.fm tags are missing or came from the shared artist page (Last.fm merges same-name artists there): find
-  // them on MusicBrainz through one of their songs, for their own tags and country.
-  const weak = artists.filter(a => !/^[0-9A-Za-z]{22}$/.test(a.id) && a.track &&
-    (!(lf.tagsById.get(a.id) || []).length || lf.viaById.get(a.id) === 'artist'));
-  const weakIds = new Set(weak.map(a => a.id));
-  const artistById = new Map(artists.map(a => [a.id, a]));
-  const byTrack = weak.length
-    ? await searchMusicBrainzByTrack(weak, Math.max(0, budgetMs - (Date.now() - started)))
-    : { metaById: new Map(), looked: 0, searched: new Set() };
-  if (byTrack.error) { warnings.push(byTrack.error); }
-
-  // Which artist is the Last.fm page actually about? If it links a different MusicBrainz
-  // artist than the one found through the song, its tags belong to a namesake.
-  const namesakePage = new Set();
-  await Promise.all([...byTrack.metaById].map(async ([id, m]) => {
-    if (lf.viaById.get(id) !== 'artist' || !(lf.tagsById.get(id) || []).length) { return; }
-    const pageMbid = await lastfmArtistMbid(artistById.get(id).name);
-    if (pageMbid && pageMbid !== m.mbid) { namesakePage.add(id); }
-  }));
-
-  const lastfmOn = isLastfmConfigured();
   const meta = new Map();
   const done = new Set();
-  let rejectedSameName = 0;
+  const gaps = new Set();
   artists.forEach(a => {
     const w = wd.metaById.get(a.id) || { genres: [], countries: [], occupations: [] };
-    const m = mb.metaById.get(a.id) || byTrack.metaById.get(a.id) || { country: null, area: null, tags: [] };
-    const matchedBySong = byTrack.metaById.has(a.id);
-    const countries = m.country ? [m.country] : (w.countries.length ? w.countries : (m.area ? [m.area] : []));
-    let lfTags = lf.tagsById.get(a.id) || [];
-    // Found through their own song with real tags: the shared artist page isn't needed.
-    if (matchedBySong && m.tags.length && lf.viaById.get(a.id) === 'artist') { lfTags = []; }
-    if (namesakePage.has(a.id) && lfTags.length) {
-      lfTags = [];
-      rejectedSameName++;
-    }
-    // An artist page tagged with another country belongs to a same-name artist.
-    if (lf.viaById.get(a.id) === 'artist' && tagsContradictCountry(lfTags, countries)) {
-      lfTags = [];
-      rejectedSameName++;
-    }
-    const activeCountries = [...countries];
-    // Tags found through the artist's own song are about this exact artist: always use them.
-    const candidateTags = [...w.genres, ...lfTags, ...(matchedBySong || !(w.genres.length || lfTags.length) ? m.tags : [])];
-    const musicalTags = [];
-    candidateTags.forEach(t => {
-      if (isPurePlaceTag(t)) {
-        if (!activeCountries.length) {
-          const inferred = tagToCountry(t);
-          if (inferred && !activeCountries.includes(inferred)) { activeCountries.push(inferred); }
-        }
-      } else {
-        musicalTags.push(t);
-      }
-    });
+    const exact = mb.metaById.get(a.id);
+    let named = byName.metaById.get(a.id);
+    const searched = Boolean(named);
+    if (named && !named.verified && tagsContradictCountry(named.tags, w.countries)) { named = undefined; }
+
+    const m = { country: exact?.country || named?.country, area: exact?.area || named?.area };
+    const known = [m.country ? [m.country] : [], w.countries, m.area ? [m.area] : []].find(list => list.length) || [];
+    const tags = [w.genres, exact?.tags, named?.tags].find(describesSound) || exact?.tags || named?.tags || [];
+    const { musical, countries } = splitPlaces(tags, known);
+
     // Occupations ("playback singer") go along as plain tags; the genre selection in
     // src/etl/genreSignals.js decides from data whether they say anything about sound.
-    const genres = [...new Set([...musicalTags, ...w.occupations].map(normalizeGenre))].slice(0, MAX_GENRES_PER_ARTIST);
-    // u: the genres rest only on Last.fm's shared artist page (no Wikidata genres, no
-    // match through the artist's own song), so they may describe a same-name artist.
-    const unverified = lf.viaById.get(a.id) === 'artist' && lfTags.length > 0 && !w.genres.length && !matchedBySong;
-    const entry = { g: genres, c: activeCountries };
-    if (unverified) { entry.u = 1; }
+    const entry = { g: [...new Set([...musical, ...w.occupations].map(normalizeGenre))].slice(0, MAX_GENRES_PER_ARTIST), c: countries };
+    // u: a little-known artist matched by name alone, so the genres may describe a namesake.
+    if (tags.length && tags === named?.tags && !named.verified) { entry.u = 1; }
     meta.set(a.id, entry);
-    // Complete unless Last.fm still owes us a lookup, or the song search never got to this artist.
-    const waitingForSongSearch = weakIds.has(a.id) &&!byTrack.searched.has(a.id) && !m.tags.length && !w.genres.length && !(lf.tagsById.get(a.id) || []).length;
-    if (!(lastfmOn && !lf.tagsById.has(a.id)) && !waitingForSongSearch) { done.add(a.id); }
+    if (musical.length) { done.add(a.id); }
+    else if (searched) { gaps.add(a.id); }
   });
 
-  return {
-    meta,
-    done,
-    warnings,
-    stats: lastfmOn ? { looked: lf.looked, viaTrack: lf.viaTrack, pending: lf.skipped, rejectedSameName, musicBrainzBySong: byTrack.metaById.size } : 'LASTFM_API_KEY not set'
-  };
+  return { meta, done, gaps, warnings, stats: { asked: artists.length, found: done.size, gaps: gaps.size } };
+}
+
+/** Second pass, for the `gaps` of enrichArtists. Same result shape; every finished artist is `done`. */
+export async function enrichFromItunes(artists, budgetMs) {
+  const { tagsById, error } = await fetchItunesGenres(artists, budgetMs);
+  // Always u: a store label is often wrong, so what the artist is played with may overrule it.
+  const meta = new Map([...tagsById].map(([id, tags]) => [id, { g: tags.map(normalizeGenre), c: [], u: 1 }]));
+  return { meta, done: new Set(meta.keys()), gaps: new Set(), warnings: error ? [error] : [] };
 }
 
 /** Browser cache entry for a finished lookup. */
 export const toCacheEntry = ({ g, c, u }) => {
   const entry = { g, c, t: Date.now() };
   if (u) { entry.u = u; }
-  if (isLastfmConfigured()) { entry.l = LASTFM_METHOD_VERSION; }
   return entry;
 };

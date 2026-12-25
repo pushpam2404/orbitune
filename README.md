@@ -19,7 +19,7 @@ You can feed Orbitune two ways, and combine them.
 
 From there:
 
-- Genres come from public data, because Spotify no longer returns artist genres to apps in development mode. Orbitune looks artists up on Wikidata and MusicBrainz, plus Last.fm if you give it an API key, and keeps the results in `localStorage` for 30 days.
+- Genres come from public data, because Spotify no longer returns artist genres to apps in development mode. Orbitune looks artists up on Wikidata and MusicBrainz, asks iTunes about the ones they have no genres for, and keeps the results in `localStorage` for 30 days.
 - Clusters are found with Louvain community detection on a similarity graph (shared genres and countries, collaborations, songs played in the same session). Positions come from a 3D UMAP embedding, then a collision pass keeps planets from overlapping.
 - Cluster names are picked from the genres that set a cluster apart from the others (class-based TF-IDF). If a group has no real genre of its own it is merged elsewhere or labelled "Genre Unknown" instead of getting an invented name.
 - Lenses filter the whole map and the side panel together: past favourites, things you have not heard in a while, current rotation, all-time staples, and one lens per year in your history. "Replay years" steps through the years.
@@ -43,7 +43,7 @@ Three.js scene (src/renderer)                     /api/auth/*      Spotify OAuth
 HUD and detail panel (src/ui)                                      encrypted HttpOnly cookie
 History parser, merge and clustering   <------->  /api/universe    Spotify signals only (no history)
   (src/etl, server/clustering.js)                 /api/enrich      genre lookups: Wikidata,
-IndexedDB: imported history, snapshots                             MusicBrainz, Last.fm
+IndexedDB: imported history, snapshots                             MusicBrainz, iTunes
 localStorage: Spotify signals (6 h),              /api/genre-vocabulary  genre catalogue, CDN cached
   artist genres (30 days)
 ```
@@ -89,7 +89,6 @@ To use Spotify, create an app in the [Spotify developer dashboard](https://devel
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | for Spotify login | From the developer dashboard. Server only. |
 | `SPOTIFY_REDIRECT_URI` | no | Defaults to `<current origin>/api/auth/callback`. Must match the dashboard exactly. |
 | `SESSION_SECRET` | recommended | Key for the session cookie. Falls back to the client secret. With neither set, no sessions are accepted. |
-| `LASTFM_API_KEY` | no | Adds Last.fm community tags for artists Wikidata and MusicBrainz do not describe. |
 | `PORT`, `HOST` | no | Defaults to `5173` and `127.0.0.1`. |
 
 ## Tests
@@ -98,15 +97,15 @@ To use Spotify, create an app in the [Spotify developer dashboard](https://devel
 npm test
 ```
 
-The 28 tests cover the streaming-history parser (duplicates, old and new field names, bad timestamps), the cluster colour palette, tag filtering and country checks, the artist genre cache (blank results expire after a week), the session cookie (round trip, tampering, wrong secret, no secret), and the API (anonymous access to `/api/universe` is refused, bad and oversized JSON get a JSON error).
+The 31 tests cover the streaming-history parser (duplicates, old and new field names, bad timestamps), the cluster colour palette, tag filtering and country checks, telling same-name artists apart, the artist genre cache (blank results expire after a week), the session cookie (round trip, tampering, wrong secret, no secret), and the API (anonymous access to `/api/universe` is refused, bad and oversized JSON get a JSON error).
 
-`tests/tastes/` is a separate quality check for the clustering. It builds histories for eight very different listeners from Last.fm's public charts and scores the clusters against the chart each artist came from. It needs the network and a Last.fm key, so it is not part of CI. Run it with `node tests/tastes/run.mjs` after changing tags, similarity, clustering or naming.
+`tests/tastes/` is a separate quality check for the clustering. It builds histories for eight very different listeners from Last.fm's public charts and scores the clusters against the chart each artist came from. It needs the network and a `LASTFM_API_KEY` from an account with Last.fm Pro (its read API is paid now), so it is not part of CI. Run it with `node tests/tastes/run.mjs` after changing tags, similarity, clustering or naming.
 
 CI (`.github/workflows/ci.yml`) runs lint, the tests and the build on every push and pull request.
 
 ## Deploying
 
-The project deploys to Vercel as it is. `vercel.json` sends `/api/*` to the Express app in `api/index.js` and serves the Vite build statically, with a Content-Security-Policy and a few other security headers. Set `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SESSION_SECRET` and optionally `LASTFM_API_KEY` in the project's environment variables, and register `https://<your-domain>/api/auth/callback` in the Spotify dashboard.
+The project deploys to Vercel as it is. `vercel.json` sends `/api/*` to the Express app in `api/index.js` and serves the Vite build statically, with a Content-Security-Policy and a few other security headers. Set `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `SESSION_SECRET` in the project's environment variables, and register `https://<your-domain>/api/auth/callback` in the Spotify dashboard.
 
 ## Notes on security
 
@@ -116,7 +115,7 @@ The project deploys to Vercel as it is. `vercel.json` sends `/api/*` to the Expr
 
 ## Limitations
 
-- Without a Last.fm key, history-only artists are looked up on MusicBrainz about one per second, so a large library takes a while to fill in. Lookups that run out of time are retried in the same session; an artist that really has no tags is remembered as blank for a week, then tried again.
+- MusicBrainz allows one request a second and iTunes about 20 a minute, so a large library takes a while to fill in, and the artists only iTunes knows arrive last with one broad genre each. Lookups that run out of time are retried in the same session; an artist that really has no tags is remembered as blank for a week, then tried again.
 - Genres depend on public databases, so niche artists and artists that share a name with someone else can be placed wrongly.
 - The first load is a 765 kB script (about 210 kB gzipped), mostly Three.js. The clustering code (UMAP, Louvain) is a separate 207 kB chunk that loads only when a map is built from history or Spotify data.
 - Spotify's rate limits and development-mode rules apply: only accounts you add in the dashboard can sign in.

@@ -35,7 +35,8 @@ export function createApp() {
     trails: null,
     morphAnimation: null,
     lastInteraction: 0,
-    enrichRun: 0
+    enrichRun: 0,
+    genreGaps: new Map()
   };
   app.viewOffset = createViewOffset(camera, () => app.sheetCover());
   app.viewOffset.update(true);

@@ -24,4 +24,7 @@ export const LAYOUT_CONFIG = {
   moonInclinationRange: 1.4
 };
 
+// Bump when the genre lookup changes, so browsers look their remembered artists up again.
+export const GENRE_LOOKUP_VERSION = 5;
+
 export const COLOR_SPOTIFY_GREEN = '#1DB954';

@@ -1,5 +1,5 @@
 /**
- * Place knowledge for Last.fm disambiguation, from the runtime's own Intl country names
+ * Place knowledge for telling same-name artists apart, from the runtime's own Intl country names
  * (no lists of our own): a tag that is a country name is a home country, not a genre,
  * and an artist page tagged with a different country describes a same-name artist.
  */

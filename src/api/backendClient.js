@@ -13,8 +13,8 @@ export const SPOTIFY_LOGIN_URL = '/api/auth/login';
 const SPOTIFY_SIGNAL_CACHE_KEY = 'orbitune_spotify_signals_v1';
 const SPOTIFY_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours — protects against Spotify 429 rate limits
 
+// Most-played artists looked up before the first render. One request: parallel ones trip MusicBrainz's rate limit.
 const INITIAL_CLIENT_ENRICH_BATCH = 50;
-const INITIAL_CLIENT_ENRICH_CONCURRENCY = 3; // Top 150 artists enriched in parallel (~2.5 KB/req) before first render
 const MAX_POST_KNOWN_META = 8000;
 
 function getCachedSpotifySignals(forceRefresh = false) {
@@ -100,12 +100,12 @@ async function getHistoryStatus() {
   }
 }
 
-/** Looks up genres for up to 50 artists (Wikidata / MusicBrainz / Last.fm ONLY, never Spotify). */
-export function enrichArtists(artists) {
+/** Looks up genres for up to 50 artists on Wikidata and MusicBrainz, or on iTunes (never Spotify). */
+export function enrichArtists(artists, source = 'musicbrainz') {
   return requestJson('/api/enrich', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ artists, allowHistoryEnrich: true })
+    body: JSON.stringify({ artists, source, allowHistoryEnrich: true })
   });
 }
 
@@ -172,27 +172,11 @@ async function buildBrowserHistoryUniverse(
   const newlyEnrichedMeta = {};
   const vocabularyPromise = loadGenreVocabulary();
   if (!skipInitialEnrich && state.unknown.length > 0) {
-    const batches = [];
-    for (let i = 0; i < INITIAL_CLIENT_ENRICH_CONCURRENCY; i++) {
-      const slice = state.unknown.slice(i * INITIAL_CLIENT_ENRICH_BATCH, (i + 1) * INITIAL_CLIENT_ENRICH_BATCH);
-      if (slice.length) { batches.push(slice); }
-    }
     try {
-      const results = await Promise.all(
-        batches.map(batch => enrichArtists(batch).catch(() => ({ artistMeta: {}, warnings: [] })))
-      );
-      results.forEach((r, idx) => {
-        const batch = batches[idx] || [];
-        const map = r?.artistMeta || {};
-        for (const a of batch) {
-          // Artists missing from the reply were not finished (out of time); leave them pending
-          // so a later pass retries them rather than remembering a blank.
-          const entry = map[a.id];
-          if (!entry) { continue; }
-          newlyEnrichedMeta[a.id] = entry;
-          mergedKnown[a.id] = entry;
-        }
-      });
+      // Artists missing from the reply were not finished; they stay pending for the background pass.
+      const { artistMeta } = await enrichArtists(state.unknown.slice(0, INITIAL_CLIENT_ENRICH_BATCH));
+      Object.assign(newlyEnrichedMeta, artistMeta);
+      Object.assign(mergedKnown, artistMeta);
     } catch (error) {
       // Offline or rate-limited; continue with cached genres + co-listening clustering
       console.warn('Artist enrichment failed:', error.message);
