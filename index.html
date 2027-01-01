@@ -3,240 +3,77 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Orbitune: your Spotify history as a 3D galaxy</title>
-  <meta name="description" content="Connect Spotify and import your streaming history to explore everything you listen to as a 3D galaxy: genres as suns, artists as planets, songs as moons.">
-  <link rel="stylesheet" href="./src/style.css">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='16' fill='%23F4E9C8'/><ellipse cx='50' cy='50' rx='42' ry='14' fill='none' stroke='%23F4E9C8' stroke-width='5' transform='rotate(-20 50 50)'/></svg>">
+  <title>Pushpam's music, mapped as a galaxy | Orbitune</title>
+  <meta name="description" content="Every artist and song I've played on Spotify since 2020, sorted into 25 scenes by hand and drawn as a 3D galaxy you can fly through.">
+  <link rel="stylesheet" href="./src/styles/index.css">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='16' fill='%23F2A31B'/><ellipse cx='50' cy='50' rx='42' ry='14' fill='none' stroke='%23F2A31B' stroke-width='5' transform='rotate(-20 50 50)'/></svg>">
   <link rel="canonical" href="https://orbitune-music.vercel.app/">
   <meta property="og:url" content="https://orbitune-music.vercel.app/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Orbitune">
-  <meta property="og:title" content="Orbitune: your Spotify history as a 3D galaxy">
-  <meta property="og:description" content="Connect Spotify and import your streaming history to explore everything you listen to as a 3D galaxy: genres as suns, artists as planets, songs as moons.">
+  <meta property="og:title" content="Pushpam's music, mapped as a galaxy | Orbitune">
+  <meta property="og:description" content="Every artist and song I've played on Spotify since 2020, sorted into 25 scenes by hand and drawn as a 3D galaxy you can fly through.">
   <meta property="og:image" content="https://orbitune-music.vercel.app/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Orbitune's map of a listening history, with named clusters of artists">
+  <meta property="og:image:alt" content="A disc of 25 coloured clusters of planets, each named after a music scene">
   <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">{"@context": "https://schema.org", "name": "Orbitune", "url": "https://orbitune-music.vercel.app/", "description": "Connect Spotify and import your streaming history to explore everything you listen to as a 3D galaxy: genres as suns, artists as planets, songs as moons.", "image": "https://orbitune-music.vercel.app/og.jpg", "@type": "WebApplication", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "author": {"@type": "Person", "@id": "https://pushpam-raj.vercel.app/#person", "name": "Pushpam Raj Satyarthi", "url": "https://pushpam-raj.vercel.app/"}, "sameAs": "https://github.com/pushpam2404/orbitune"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "name": "Orbitune", "url": "https://orbitune-music.vercel.app/", "description": "Every artist and song I've played on Spotify since 2020, sorted into 25 scenes by hand and drawn as a 3D galaxy you can fly through.", "image": "https://orbitune-music.vercel.app/og.jpg", "@type": "WebApplication", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "author": {"@type": "Person", "@id": "https://pushpam-raj.vercel.app/#person", "name": "Pushpam Raj Satyarthi", "url": "https://pushpam-raj.vercel.app/"}, "sameAs": "https://github.com/pushpam2404/orbitune"}</script>
 </head>
 <body>
-  <div id="webgl-canvas-container" aria-hidden="true"></div>
-  <div id="hud-labels-container"></div>
+  <div id="stage" aria-hidden="true"></div>
+  <div id="labels" aria-hidden="true"></div>
 
-  <header id="top-bar">
-    <div class="brand">
-      <div class="brand-crest" aria-hidden="true">
-        <span class="crest-orbit"></span>
-        <span class="crest-core"></span>
-      </div>
-      <div class="brand-text">
-        <span class="brand-name">Orbitune</span>
-        <span class="brand-tagline">your music, mapped</span>
-      </div>
+  <header id="top">
+    <p class="brand"><strong>Orbitune</strong> <span>by <a href="https://pushpam-raj.vercel.app/">Pushpam</a></span></p>
+    <div class="top-buttons">
+      <button id="whole" class="btn" type="button">Whole galaxy</button>
+      <button id="view-button" class="btn" type="button" aria-expanded="false" aria-controls="view">View</button>
     </div>
-
     <div class="search" role="search">
-      <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-      <input type="search" id="search-input" placeholder="Find an artist, song or cluster" autocomplete="off" aria-label="Search your universe">
-      <kbd class="search-shortcut" title="Press ⌘K or / to search">⌘K</kbd>
-      <ul id="search-results" role="listbox" hidden></ul>
-    </div>
-
-    <div class="top-actions">
-      <button id="history-btn" class="btn btn-history" type="button" title="Import, export or toggle listening history">
-        <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-        <span>History</span>
-      </button>
-      <button id="view-toggle-btn" class="btn btn-quiet" type="button" aria-label="View options" aria-expanded="false" aria-controls="view-panel">
-        <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-        <span>View</span>
-      </button>
-      <button id="reset-camera-btn" class="btn btn-quiet" type="button" title="Center full galaxy" aria-label="Show everything">
-        <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
-        <span>Show everything</span>
-      </button>
-      <button id="spotify-btn" class="btn btn-spotify" type="button">
-        <svg class="btn-icon btn-spotify-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
-        <span>Connect Spotify</span>
-      </button>
+      <input id="search" type="search" placeholder="Find an artist, song or cluster" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="results" aria-label="Find an artist, song or cluster">
+      <kbd>/</kbd>
+      <ul id="results" role="listbox" hidden></ul>
     </div>
   </header>
 
-  <!-- Time & Memory Lens bar: highlights past favorites, dormant tracks, or specific eras -->
-  <nav id="lens-bar" aria-label="Listening memory and era lenses" hidden>
-    <div class="lens-scroll">
-      <button type="button" class="lens-pill is-active" data-lens="all">All time</button>
-    </div>
-  </nav>
-
-  <!-- View settings popover -->
-  <section id="view-panel" class="panel" hidden aria-label="View settings">
-    <div class="view-panel-header">
-      <h3 class="view-panel-title">View Options</h3>
-    </div>
-    <fieldset class="toggle-group">
-      <legend class="sr-only">Layers</legend>
-      <label class="toggle-row">
-        <span class="toggle-label">Clusters</span>
-        <input type="checkbox" id="toggle-genres" checked>
-        <span class="toggle-slider"></span>
-      </label>
-      <label class="toggle-row">
-        <span class="toggle-label">Artists</span>
-        <input type="checkbox" id="toggle-artists" checked>
-        <span class="toggle-slider"></span>
-      </label>
-      <label class="toggle-row">
-        <span class="toggle-label">Songs</span>
-        <input type="checkbox" id="toggle-tracks" checked>
-        <span class="toggle-slider"></span>
-      </label>
-      <label class="toggle-row">
-        <span class="toggle-label">History songs</span>
-        <input type="checkbox" id="toggle-history-songs" checked>
-        <span class="toggle-slider"></span>
-      </label>
-      <label class="toggle-row">
-        <span class="toggle-label">Connections</span>
-        <input type="checkbox" id="toggle-edges" checked>
-        <span class="toggle-slider"></span>
-      </label>
-      <label class="toggle-row">
-        <span class="toggle-label">Names</span>
-        <input type="checkbox" id="toggle-labels" checked>
-        <span class="toggle-slider"></span>
-      </label>
-    </fieldset>
-    <div class="slider-group">
-      <label class="slider">
-        <span>Motion <output id="orbit-speed-val">1×</output></span>
-        <input type="range" id="orbit-speed-slider" min="0" max="3" step="0.1" value="1">
-      </label>
-      <label class="slider">
-        <span>Planet size <output id="node-scale-val">1×</output></span>
-        <input type="range" id="node-scale-slider" min="0.5" max="2" step="0.1" value="1">
-      </label>
-      <label class="slider">
-        <span>Cluster spacing <output id="cluster-spread-val">1×</output></span>
-        <input type="range" id="cluster-spread-slider" min="0.6" max="2.2" step="0.05" value="1">
-      </label>
-    </div>
+  <section id="view" aria-label="View" hidden>
+    <label><input type="checkbox" data-layer="cluster" checked> Clusters</label>
+    <label><input type="checkbox" data-layer="artist" checked> Artists</label>
+    <label><input type="checkbox" data-layer="song" checked> Songs</label>
+    <label><input type="checkbox" data-layer="lines" checked> Lines</label>
+    <label><input type="checkbox" data-layer="names" checked> Names</label>
+    <label class="slider">Motion <input type="range" data-slider="motion" min="0" max="3" step="0.1" value="1"></label>
+    <label class="slider">Planet size <input type="range" data-slider="size" min="0.5" max="2" step="0.1" value="1"></label>
+    <label class="slider">Cluster spacing <input type="range" data-slider="spacing" min="1" max="2" step="0.05" value="1"></label>
   </section>
 
-  <!-- Floating touch/mobile navigation bar: quick zoom in, zoom out, and reset view -->
-  <div id="mobile-cam-controls" aria-label="Camera navigation controls">
-    <button type="button" id="cam-zoom-in-btn" class="cam-ctrl-btn" aria-label="Zoom in" title="Zoom in">+</button>
-    <button type="button" id="cam-zoom-out-btn" class="cam-ctrl-btn" aria-label="Zoom out" title="Zoom out">−</button>
-    <button type="button" id="cam-reset-btn" class="cam-ctrl-btn cam-ctrl-wide" aria-label="Show entire galaxy" title="Show entire galaxy">⟲ All</button>
-  </div>
-
-  <!-- Right column: cluster/memory/song explorer, or details of whatever is selected. -->
-  <aside id="side-panel" class="panel" aria-live="polite">
-    <button id="sheet-handle" type="button" aria-label="Show clusters" aria-expanded="false"><span></span></button>
-    <div id="cluster-view">
-      <div class="panel-header-row">
-        <h2 class="panel-heading" id="side-panel-heading">Clusters</h2>
-        <div class="panel-tabs" role="tablist" aria-label="Explorer view">
-          <button type="button" role="tab" id="tab-clusters" class="panel-tab is-active" aria-selected="true" data-tab="clusters">Clusters</button>
-          <button type="button" role="tab" id="tab-memories" class="panel-tab" aria-selected="false" data-tab="memories">Memories</button>
-          <button type="button" role="tab" id="tab-songs" class="panel-tab" aria-selected="false" data-tab="songs">Songs</button>
-        </div>
+  <aside id="panel" aria-label="Explore">
+    <button id="sheet-handle" type="button" aria-expanded="false" aria-label="Open the list"></button>
+    <div id="browse">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="clusters" aria-selected="true">Clusters</button>
+        <button type="button" role="tab" data-tab="memories" aria-selected="false">Memories</button>
+        <button type="button" role="tab" data-tab="songs" aria-selected="false">Songs</button>
       </div>
-      <p id="active-lens-banner" class="lens-banner" hidden></p>
-      <ol id="cluster-skeleton" class="skeleton-list" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li><li></li></ol>
-      <ol id="cluster-list"></ol>
-      <div id="memories-list" hidden></div>
-      <div id="songs-browser" hidden></div>
+      <div id="list" role="tabpanel"></div>
     </div>
-    <div id="detail-view" hidden>
-      <button id="detail-back-btn" class="btn btn-quiet btn-back" type="button">
-        <svg class="back-arrow-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
-        <span>All clusters</span>
-      </button>
-      <div id="detail-content"></div>
+    <div id="detail" hidden>
+      <button id="back" class="btn" type="button">All clusters</button>
+      <div id="detail-body"></div>
     </div>
   </aside>
 
-  <!-- Bottom-left: what you're looking at -->
-  <div id="universe-caption">
-    <h1 id="universe-title">Orbitune</h1>
-    <p id="universe-stats"></p>
-    <div id="enrichment-status-banner" class="enrichment-banner" hidden></div>
-    <p id="universe-notice" hidden></p>
-    <p id="layers-hidden-note" hidden>All layers are hidden. <button type="button" id="layers-reset-btn">Show everything</button></p>
-  </div>
-
-  <!-- Shown when the browser cannot give us a WebGL context -->
-  <div id="webgl-fallback" role="alert" hidden>
-    <div class="loading-card">
-      <p class="loading-title">Orbitune needs WebGL</p>
-      <p class="loading-text" id="webgl-fallback-text">This browser could not start WebGL, which draws the 3D map. Turn on hardware acceleration in the browser settings, or try another browser or device.</p>
+  <section id="dock" aria-label="Filter by year">
+    <div id="caption">
+      <h1 id="caption-title">Everything I’ve pressed play on since 2020</h1>
+      <p id="caption-text"></p>
     </div>
-  </div>
+    <div id="years"></div>
+  </section>
 
-  <!-- Loading -->
-  <div id="loading-overlay" hidden>
-    <div class="loading-card" role="status" aria-live="polite">
-      <div class="loading-orbit" aria-hidden="true"><span></span></div>
-      <p class="loading-title" id="loading-title-text">Charting your universe</p>
-      <p class="loading-text" id="loading-body-text">Grouping every artist by sound.</p>
-      <p class="loading-hint">First loads take the longest. Genres you’ve already looked up are remembered.</p>
-    </div>
-  </div>
-
-  <!-- History Import & Export Dialog -->
-  <dialog id="history-dialog" class="modal-dialog">
-    <div class="modal-header">
-      <h2>Listening History · Import &amp; Export</h2>
-      <button type="button" id="history-close-btn" class="btn btn-quiet" aria-label="Close">✕</button>
-    </div>
-    <p class="modal-lead">Add your Spotify streaming history to map years of listening, not just your current top charts.</p>
-
-    <div id="history-status-box" class="history-status-box"></div>
-
-    <div class="modal-section" id="history-source-mode-section">
-      <h3>Songs to show</h3>
-      <div class="modal-export-actions">
-        <button type="button" id="mode-merged-btn" class="btn btn-starlight">Spotify + History Songs</button>
-        <button type="button" id="mode-spotify-only-btn" class="btn">Spotify API Songs Only</button>
-        <button type="button" id="remove-history-btn" class="btn btn-danger-outline">Remove History Data</button>
-      </div>
-    </div>
-
-    <div class="modal-section">
-      <h3>Import</h3>
-      <div id="history-dropzone" class="history-dropzone">
-        <p class="dropzone-title">Drop your Spotify data <code>.zip</code>, History folder or <code>.json</code> files here</p>
-        <p class="dropzone-sub"><code>Streaming_History_Audio_*.json</code>, <code>StreamingHistory_music_*.json</code>, or an <code>orbitune-universe-*.json</code> snapshot</p>
-        <div class="dropzone-actions">
-          <button type="button" id="import-folder-btn" class="btn btn-starlight">Choose History Folder</button>
-          <button type="button" id="import-files-btn" class="btn">Choose Zip or JSON Files</button>
-          <button type="button" id="use-local-history-btn" class="btn" hidden>Sync Local Folder</button>
-        </div>
-        <input type="file" id="history-folder-input" webkitdirectory directory multiple hidden>
-        <input type="file" id="history-files-input" accept=".json,.zip,application/json,application/zip" multiple hidden>
-      </div>
-      <p id="history-feedback" class="history-feedback" hidden></p>
-    </div>
-
-    <div class="modal-section" id="history-export-section">
-      <h3>Export</h3>
-      <p class="modal-sub">Save this universe to reload later, or download a spreadsheet of every artist and song.</p>
-      <div class="modal-export-actions">
-        <button type="button" id="export-json-btn" class="btn btn-starlight">Export Universe Snapshot (.json)</button>
-        <button type="button" id="export-csv-btn" class="btn">Export Listening Summary (.csv)</button>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- Shown only when the server has no Spotify credentials -->
-  <dialog id="setup-dialog" class="modal-dialog">
-    <h2>Spotify isn't set up on this server</h2>
-    <p>Add <code>SPOTIFY_CLIENT_ID</code> and <code>SPOTIFY_CLIENT_SECRET</code> to the server's environment, and register this redirect URI in your Spotify app:</p>
-    <p><code id="setup-redirect-uri"></code></p>
-    <form method="dialog"><button class="btn">Close</button></form>
-  </dialog>
+  <p id="loading" role="status">Loading my music…</p>
+  <p id="no-webgl" role="alert" hidden>This map is drawn with WebGL, which this browser isn’t giving me right now. Try turning on hardware acceleration, or open it in another browser.</p>
 
   <script type="module" src="./src/main.js"></script>
 </body>

@@ -1,0 +1,107 @@
+:root {
+  --space: #07080c;
+  --raised: #101218;
+  --lifted: #1b1e27;
+  --line: #262a35;
+  --ink: #f2f0ea;
+  --soft: #a5a8b3;
+  --marigold: #f2a31b;
+  --edge: 16px;
+  --panel: 340px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  height: 100dvh;
+  overflow: clip;
+  overscroll-behavior: none;
+  background: var(--space);
+  color: var(--ink);
+  font: 400 14px/1.45 'Archivo Variable', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+.brand strong {
+  font-weight: 650;
+  font-stretch: 118%;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid var(--marigold);
+  outline-offset: 2px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn:hover,
+.btn[aria-expanded='true'] {
+  background: var(--lifted);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn[aria-pressed='true'] {
+  border-color: var(--marigold);
+  background: var(--marigold);
+  color: #17120a;
+}
+
+.note {
+  color: var(--soft);
+  font-size: 13px;
+}

@@ -1,0 +1,228 @@
+#panel {
+  position: fixed;
+  top: 62px;
+  right: var(--edge);
+  bottom: var(--edge);
+  width: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+#sheet-handle {
+  display: none;
+}
+
+#browse,
+#detail {
+  height: 100%;
+}
+
+#browse {
+  display: flex;
+  flex-direction: column;
+}
+
+.tabs {
+  display: flex;
+  gap: 18px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+  padding: 13px 0 11px;
+  border-bottom: 2px solid transparent;
+  color: var(--soft);
+  font-weight: 550;
+}
+
+.tabs [aria-selected='true'] {
+  border-color: var(--marigold);
+  color: var(--ink);
+}
+
+#list,
+#detail {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #363b49 transparent;
+}
+
+#list {
+  flex: 1;
+  padding: 8px;
+}
+
+#list .note {
+  padding: 6px 8px 10px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 7px;
+}
+
+.row:hover {
+  background: var(--lifted);
+}
+
+.row::before {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tint);
+  content: '';
+}
+
+.row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.row-name,
+.row-sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-name {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.row-sub,
+.row-value {
+  color: var(--soft);
+  font-size: 12.5px;
+}
+
+.memory {
+  padding: 8px 0 14px;
+}
+
+.memory header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.memory h2 {
+  font-size: 15px;
+}
+
+.memory p {
+  padding: 2px 8px 6px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+#detail {
+  padding: 12px 16px 20px;
+}
+
+#detail-body {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  margin-top: 16px;
+}
+
+#detail-body > section,
+#detail-body > .bars,
+#detail-body > .facts {
+  width: 100%;
+  min-width: 0;
+}
+
+#detail h2 {
+  color: color-mix(in oklab, var(--tint) 55%, white);
+  font-size: 25px;
+  overflow-wrap: anywhere;
+}
+
+#detail .rows {
+  margin: 4px -8px 0;
+}
+
+#detail .row {
+  padding-block: 5px;
+}
+
+#detail .row::before {
+  width: 7px;
+  height: 7px;
+}
+
+.lead {
+  font-size: 15px;
+  text-wrap: pretty;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+}
+
+.facts dt {
+  color: var(--soft);
+  font-size: 12.5px;
+}
+
+.facts dd {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+#detail .year {
+  min-width: 0;
+  height: 96px;
+}
+
+#detail .bar {
+  background: var(--tint);
+}
+
+.bar-plays {
+  font-size: 11px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  font-size: 13px;
+}
+
+.chip::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tint);
+  content: '';
+}
+
+.chip:hover {
+  background: var(--lifted);
+}

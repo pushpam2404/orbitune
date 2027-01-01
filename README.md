@@ -2,130 +2,82 @@
 
 [![CI](https://github.com/pushpam2404/orbitune/actions/workflows/ci.yml/badge.svg)](https://github.com/pushpam2404/orbitune/actions/workflows/ci.yml)
 
-Orbitune turns your Spotify listening into a 3D map you can fly around. Artists that share genres, a home country, collaborations or listening sessions end up in the same cluster. Each cluster gets a planet at its centre, artists orbit it as smaller planets, and songs circle their artist as faceted moons.
+This is my Spotify history as a galaxy you can fly around: 51,706 plays from 2020 to 2026, 3,326 artists and 7,756 songs, sorted by hand into 25 clusters.
 
 Live: https://orbitune-music.vercel.app
 
-![Orbitune's map of my listening history, 20 named clusters, with the Memories panel open](docs/screenshots/overview.png)
+![The whole galaxy: 25 clusters, with Bollywood the biggest](docs/screenshots/overview.jpg)
 
-The desktop screenshots in this README show my own listening history merged with my Spotify account: 3,363 artists, 7,776 songs and 51,772 plays from 2020 to 2026. The phone screenshots still come from a synthetic history of 90 well-known artists, so a few artists land in odd clusters there.
+Every cluster has a sun. Artists circle it as planets, and the more I played them the bigger they are and the closer they sit. Their songs are the moons. A play counts once it passes 30 seconds, so the 1,115 artists I only ever skipped are there too, as the smallest dots. Clusters that sound alike are neighbours.
 
-## What it does
+## What you can do
 
-You can feed Orbitune two ways, and combine them.
+- Click a cluster, artist or song to fly there and read its story: plays, hours, first and last listen, plays per year.
+- Click a year, or press "Play the years", and the planets resize to what I played that year.
+- Open Memories for songs I used to have on repeat, songs I haven't heard in a while, all-time staples and what's in rotation now.
+- Search with `/`. The selected item and year are in the URL, so any view can be linked.
 
-- Connect Spotify to read your top artists and tracks for three time ranges, recent plays and Liked Songs.
-- Import your Spotify "Extended Streaming History" (the `.zip` as downloaded, the unzipped folder, or the `Streaming_History_Audio_*.json` files). Parsing and clustering run in the browser, so a 100 MB export never goes through a server.
-
-From there:
-
-- Genres come from public data, because Spotify no longer returns artist genres to apps in development mode. Orbitune looks artists up on Wikidata and MusicBrainz, asks iTunes about the ones they have no genres for, and keeps the results in `localStorage` for 30 days.
-- Clusters are found with Louvain community detection on a similarity graph (shared genres and countries, collaborations, songs played in the same session). Positions come from a 3D UMAP embedding, then a collision pass keeps planets from overlapping.
-- Cluster names are picked from the genres that set a cluster apart from the others (class-based TF-IDF). If a group has no real genre of its own it is merged elsewhere or labelled "Genre Unknown" instead of getting an invented name.
-- Lenses filter the whole map and the side panel together: past favourites, things you have not heard in a while, current rotation, all-time staples, and one lens per year in your history. "Replay years" steps through the years.
-- Selected artist, cluster and lens live in the URL (`?node=&lens=`), so Back and Forward work and links reopen the same view.
-- You can export the computed map as a snapshot `.json` to re-import later, or the aggregated history as `.csv`.
-
-| Cluster focus | Artist | Lens: past favorites |
+| A cluster | An artist | One year |
 |---|---|---|
-| ![The Alternative & Indie Rock cluster with its side panel](docs/screenshots/cluster.png) | ![Arctic Monkeys with their songs and timeline](docs/screenshots/artist.png) | ![Map filtered to past favorites](docs/screenshots/lens-past-favorites.png) |
+| ![The Punjabi cluster](docs/screenshots/cluster.jpg) | ![Arijit Singh with songs as moons](docs/screenshots/artist.jpg) | ![The galaxy in 2024](docs/screenshots/year-2024.jpg) |
 
-| Mobile | Mobile, cluster sheet | No WebGL |
-|---|---|---|
-| ![Phone layout](docs/screenshots/mobile-overview.png) | ![Cluster details in the bottom sheet](docs/screenshots/mobile-cluster.png) | ![Message shown when WebGL is unavailable](docs/screenshots/no-webgl.png) |
+| Phone | Phone, artist |
+|---|---|
+| ![Phone overview](docs/screenshots/mobile-overview.jpg) | ![Arijit Singh on a phone](docs/screenshots/mobile-artist.jpg) |
+
+## How the clusters work
+
+The first version found clusters with an algorithm (Louvain on genre tags). It kept mixing things up, because public genre tags are thin for Indian artists and wrong for anyone who shares a name. So now it's a list: [`data/artists.csv`](data/artists.csv) gives every artist exactly one cluster.
+
+The rule is scene first, then sound. Language and scene decide where that's what defines the music (Punjabi, Desi Hip-Hop, South Indian Film). Everything else is split by sound (R&B & Soul, EDM & House). Small artists I know little about were placed from public genre data and their song titles, so some of those are best guesses.
+
+To move an artist, edit their line in the CSV and run `npm run build:universe`. The build stops if an artist has no cluster.
 
 ## How it is put together
 
 ```text
-Browser                                           Express / Vercel function
--------                                           -------------------------
-Three.js scene (src/renderer)                     /api/auth/*      Spotify OAuth, session in an
-HUD and detail panel (src/ui)                                      encrypted HttpOnly cookie
-History parser, merge and clustering   <------->  /api/universe    Spotify signals only (no history)
-  (src/etl, server/clustering.js)                 /api/enrich      genre lookups: Wikidata,
-IndexedDB: imported history, snapshots                             MusicBrainz, iTunes
-localStorage: Spotify signals (6 h),              /api/genre-vocabulary  genre catalogue, CDN cached
-  artist genres (30 days)
+private/snapshot.json (my laptop only)  +  data/*.csv, *.json
+        |  npm run build:universe   positions, sizes, yearly counts
+        v
+public/universe.json  (1.3 MB, about 450 KB gzipped)
+        |
+        v
+Vite + Three.js page, no backend
 ```
 
-- `src/main.js` owns the app state and the frame loop. `src/renderer/celestialFactory.js` builds the meshes (instanced artist planets and song moons, one planet per cluster) and applies focus and lens culling. The shaders are in `src/renderer/shaders/`. Everything is opaque on purpose, with a dark outline on pale clusters so overlapping bodies stay readable.
-- `src/etl/historyParser.js` parses streaming history. `src/etl/universeAssembler.js` merges it with Spotify data and calls `server/clustering.js` and `server/clusterNaming.js`. Those two live under `server/` but are plain modules, and the browser imports them too.
-- Spotify tokens never reach the browser. The server keeps them in an AES-256-GCM encrypted cookie, so any serverless instance can read the session and nothing is stored in a database.
-- Spotify calls are cached in the browser for 6 hours, and the app never calls Spotify from the background lookup loop, to stay clear of rate limits (HTTP 429).
-- Background lookups refine the map while you are idle: after enough new genres arrive it re-clusters and glides the planets to their new places, drawing a short trail for artists that changed cluster.
-- There is no hardcoded table of artists, genres or countries. Which tags count as genres, languages or places is decided from Wikidata and MusicBrainz data, `Intl` names, and how consistently a tag groups similar artists in your own library.
+- `scripts/` builds the map. Positions are worked out once and saved, and no two planets or clusters overlap.
+- `src/scene/` draws it. All planets and moons, about 11,000 of them, are one instanced mesh: each is a flat quad that a shader shades as a sphere.
+- `src/ui/` is the panel, search, year bars and details, in plain JavaScript.
+- `src/data/` unpacks the file and holds the filters.
 
-[`CLAUDE.md`](CLAUDE.md) has more detail on the design rules for people working on the code.
+The raw Spotify export has IP addresses, devices and countries in it. None of that is in this repo or on the site: only artists, songs, play counts and dates.
+
+The older version, where you could log in with Spotify and map your own history, is in the git history up to commit `492b282`.
 
 ## Running it
 
-You need Node 20.12 or newer. Spotify credentials are optional if you only want to explore an imported history.
+You need Node 20.19 or newer.
 
 ```bash
 git clone https://github.com/pushpam2404/orbitune.git
 cd orbitune
 npm install
-cp .env.example .env     # fill in what you have
-npm run dev              # http://127.0.0.1:5173
+npm run dev              # http://127.0.0.1:5180
 ```
-
-Without Spotify credentials the page opens on a small demo map, and you can import a history with the History button.
-
-To use Spotify, create an app in the [Spotify developer dashboard](https://developer.spotify.com/dashboard) and add the redirect URI `http://127.0.0.1:5173/api/auth/callback`. Spotify refuses `http://localhost`, so use `127.0.0.1`. In development mode your Spotify account also has to be listed under User Management.
 
 | Script | What it does |
 |---|---|
-| `npm run dev` | Express with Vite as middleware, restarts when `server/` changes |
-| `npm run dev:client` | Vite only (no `/api`, so no Spotify or lookups) |
+| `npm run dev` | Vite dev server |
 | `npm run build` | Production bundle into `dist/` |
-| `npm start` | Serves `dist/` and `/api` from Express |
-| `npm test` | Unit and API tests (`node --test`, no extra dependencies) |
+| `npm run build:universe` | Rebuilds `public/universe.json` (needs my private snapshot) |
+| `npm test` | Checks the map data: one cluster each, no overlaps, year filters, play counts that add up |
 | `npm run lint` | oxlint |
 
-### Environment variables
+## Limits
 
-| Variable | Needed | Purpose |
-|---|---|---|
-| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | for Spotify login | From the developer dashboard. Server only. |
-| `SPOTIFY_REDIRECT_URI` | no | Defaults to `<current origin>/api/auth/callback`. Must match the dashboard exactly. |
-| `SESSION_SECRET` | recommended | Key for the session cookie. Falls back to the client secret. With neither set, no sessions are accepted. |
-| `PORT`, `HOST` | no | Defaults to `5173` and `127.0.0.1`. |
-
-## Tests
-
-```bash
-npm test
-```
-
-The 31 tests cover the streaming-history parser (duplicates, old and new field names, bad timestamps), the cluster colour palette, tag filtering and country checks, telling same-name artists apart, the artist genre cache (blank results expire after a week), the session cookie (round trip, tampering, wrong secret, no secret), and the API (anonymous access to `/api/universe` is refused, bad and oversized JSON get a JSON error).
-
-`tests/tastes/` is a separate quality check for the clustering. It builds histories for eight very different listeners from Last.fm's public charts and scores the clusters against the chart each artist came from. It needs the network and a `LASTFM_API_KEY` from an account with Last.fm Pro (its read API is paid now), so it is not part of CI. Run it with `node tests/tastes/run.mjs` after changing tags, similarity, clustering or naming.
-
-CI (`.github/workflows/ci.yml`) runs lint, the tests and the build on every push and pull request.
-
-## Deploying
-
-The project deploys to Vercel as it is. `vercel.json` sends `/api/*` to the Express app in `api/index.js` and serves the Vite build statically, with a Content-Security-Policy and a few other security headers. Set `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `SESSION_SECRET` in the project's environment variables, and register `https://<your-domain>/api/auth/callback` in the Spotify dashboard.
-
-## Notes on security
-
-- `/api/enrich` is open, because people who only import a history have no session. It is limited to 200 requests per 10 minutes per IP, but the counter is kept in memory, so on Vercel each warm instance counts separately. A shared store would be needed for a hard limit.
-- The browser never sends streaming history to the server, and `/api/universe` refuses anonymous requests.
-- Text that came from imported files is escaped before it is put into the page.
-
-## Limitations
-
-- MusicBrainz allows one request a second and iTunes about 20 a minute, so a large library takes a while to fill in, and the artists only iTunes knows arrive last with one broad genre each. Lookups that run out of time are retried in the same session; an artist that really has no tags is remembered as blank for a week, then tried again.
-- Genres depend on public databases, so niche artists and artists that share a name with someone else can be placed wrongly.
-- The first load is a 765 kB script (about 210 kB gzipped), mostly Three.js. The clustering code (UMAP, Louvain) is a separate 207 kB chunk that loads only when a map is built from history or Spotify data.
-- Spotify's rate limits and development-mode rules apply: only accounts you add in the dashboard can sign in.
-- Visual checks for this README were done in desktop Chrome with a real GPU. Low-end and mobile GPUs were not tested.
-
-## Roadmap
-
-- Load Three.js in its own chunk so the HUD can appear before the scene is ready.
-- A shared rate-limit store.
-- Keyboard navigation inside the 3D scene.
+- It needs WebGL 2. Without it the page only shows a message.
+- The script is about 180 KB gzipped, mostly Three.js.
+- I checked it in desktop Chrome at desktop and phone sizes, not on a real low-end phone.
 
 ## License
 

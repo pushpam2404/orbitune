@@ -9,29 +9,16 @@ export default defineConfig({
   ignorePatterns: cloudflare.ignorePatterns,
   overrides: [
     {
-      files: [
-        'src/renderer/**/*.js',
-        'src/physics/galaxyLayout.js',
-        'src/app/morph.js',
-        'src/app/interaction.js'
-      ],
+      files: ['src/scene/**/*.js'],
       rules: {
         // Three.js idiomatic namespace import (import * as THREE from 'three').
         'import/no-namespace': 'off'
       }
     },
     {
-      files: [
-        'server/**/*.js',
-        'tests/tastes/**/*.mjs',
-        'src/api/artistMetaCache.js',
-        'src/api/backendClient.js',
-        'src/app/enrichment.js',
-        'src/app/universe.js',
-        'src/main.js'
-      ],
+      files: ['scripts/**/*.mjs'],
       rules: {
-        // Deliberate server/CLI logs and client warning/error diagnostics.
+        // The build script reports what it built.
         'eslint/no-console': 'off'
       }
     }
