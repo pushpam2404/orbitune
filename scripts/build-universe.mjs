@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { systemRadius } from '../src/data/moons.js';
 import { planetRadius } from '../src/data/size.js';
-import { noise, packAroundSun, placeClusters } from './layout.mjs';
+import { packAroundSun, placeClusters } from './layout.mjs';
 
 const json = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const { dataset } = json('private/snapshot.json');
@@ -111,21 +111,15 @@ const packed = clusters.map((_, i) => {
 const centres = placeClusters(packed.map((p, i) => ({ radius: p.radius, weight: clusterPlays[i] / mostPlayed })));
 
 const round = (n) => Math.round(n * 100) / 100;
-// Thicker in the middle, like a galaxy. Height never causes an overlap: the plane is already clear.
-packed.forEach(({ members, spots, radius }) => {
-  members.forEach((a, k) => {
-    const { x, z } = spots[k];
-    const bulge = radius * 0.2 * (1 - Math.hypot(x, z) / radius) + 1.5;
-    a.spot = [x, (noise(a.index) * 2 - 1) * bulge, z].map(round);
-  });
+packed.forEach(({ members, spots }) => {
+  members.forEach((a, k) => { a.spot = [spots[k].x, spots[k].y, spots[k].z].map(round); });
 });
-const height = (i) => round((noise(i + 5) * 2 - 1) * 9);
 
 const meta = dataset.historyMeta;
 writeFileSync('public/universe.json', JSON.stringify({
   totals: { plays: sumPlays(artists), hours: Math.round(meta.totalHours), first: meta.firstDate, last: meta.lastDate, years: artists[0].history.years.map((_, y) => artists.reduce((sum, a) => sum + a.history.years[y], 0)) },
   // id, name, color, holds, sun radius, cluster radius, x, y, z
-  clusters: clusters.map((c, i) => [c.id, c.name, c.color, c.holds, round(packed[i].sun), round(packed[i].radius), round(centres[i].x), height(i), round(centres[i].z)]),
+  clusters: clusters.map((c, i) => [c.id, c.name, c.color, c.holds, round(packed[i].sun), round(packed[i].radius), round(centres[i].x), round(centres[i].y), round(centres[i].z)]),
   // slug, name, cluster, spotify id, [x, y, z] from the sun, ...history
   artists: artists.map((a) => [a.slug, a.name, a.cluster, a.spotifyId, a.spot, ...historyRow(a.history)]),
   // spotify id, name, artist, guests, seconds, ...history

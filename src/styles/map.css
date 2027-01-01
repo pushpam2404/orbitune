@@ -33,9 +33,8 @@
 }
 
 .label.is-shown {
-  opacity: 1;
+  opacity: var(--clear, 1);
   visibility: visible;
-  pointer-events: auto;
 }
 
 .label-cluster {
@@ -67,6 +66,14 @@
   align-items: center;
   gap: 8px;
   pointer-events: none;
+}
+
+#top::before {
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--edge) * -1) calc(var(--edge) * -1) -24px;
+  background: linear-gradient(rgb(4 4 8 / 0.75), transparent);
+  content: '';
 }
 
 #top > * {
@@ -188,7 +195,7 @@
   position: absolute;
   z-index: -1;
   inset: -40px -50px;
-  background: radial-gradient(closest-side, rgb(7 8 12 / 0.85) 45%, transparent);
+  background: radial-gradient(closest-side, rgb(4 4 8 / 0.85) 45%, transparent);
   content: '';
 }
 

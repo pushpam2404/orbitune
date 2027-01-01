@@ -1,8 +1,8 @@
 /** Renderer, camera, controls and the star background. */
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TrackballControls } from 'three/addons/controls/TrackballControls.js';
 
-const SPACE = 0x07_08_0C;
+const SPACE = 0x04_04_08;
 const coarse = window.matchMedia('(pointer: coarse)');
 
 export function webglAvailable() {
@@ -12,17 +12,18 @@ export function webglAvailable() {
 export function createStage(container) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SPACE);
+  scene.fog = new THREE.Fog(SPACE); // for the lines; src/main.js moves it with the camera
   const camera = new THREE.PerspectiveCamera(38, 1, 1, 8000);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   container.append(renderer.domElement);
 
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.07;
+  const controls = new TrackballControls(camera, renderer.domElement); // tumbles freely, with no up or down
+  controls.rotateSpeed = 2.4;
+  controls.zoomSpeed = 1;
+  controls.panSpeed = 0.5;
+  controls.dynamicDampingFactor = 0.12;
   controls.minDistance = 6;
-  controls.maxPolarAngle = Math.PI * 0.49; // never look at the disc from underneath
-  controls.zoomToCursor = !coarse.matches;
-  controls.autoRotateSpeed = 0.18;
+  controls.keys = [];
 
   scene.add(createStars());
 
@@ -31,6 +32,7 @@ export function createStage(container) {
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, coarse.matches ? 1.5 : 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
+    controls.handleResize();
   };
   resize();
   window.addEventListener('resize', resize);

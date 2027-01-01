@@ -8,7 +8,7 @@ Live: https://orbitune-music.vercel.app
 
 ![The whole galaxy: 25 clusters, with Bollywood the biggest](docs/screenshots/overview.jpg)
 
-Every cluster has a sun. Artists circle it as planets, and the more I played them the bigger they are and the closer they sit. Their songs are the moons. A play counts once it passes 30 seconds, so the 1,115 artists I only ever skipped are there too, as the smallest dots. Clusters that sound alike are neighbours.
+Every cluster has a sun. Artists circle it as planets, and the more I played them the bigger they are and the closer they sit. Their songs are the moons, most played on the inside, spread evenly over the rings. A play counts once it passes 30 seconds, so the 1,115 artists I only ever skipped are there too, as the smallest dots. The clusters float around a hollow middle, and you can turn the whole thing any way you like. Ones that sound alike start out as neighbours.
 
 ## What you can do
 

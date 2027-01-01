@@ -1,14 +1,18 @@
-/** Lines: a faint border round each cluster, and for a selection its orbits and collaborations. */
+/** Lines: threads from a cluster's sun to its artists, and for a selection its orbits and collaborations. */
 import * as THREE from 'three';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { onOrbit } from '../data/moons.js';
 
-const SPACE = new THREE.Color(0x07_08_0C);
+const SPACE = new THREE.Color(0x04_04_08);
 
-/** Collects short segments, colours them, and draws them in one go. */
-function createPen(scene, width) {
-  const material = new LineMaterial({ vertexColors: true, linewidth: width });
+/**
+ * Collects short segments and draws them in one go. `ink(k, out)` colours a stroke along its length, 0..1.
+ * With `behind`, bodies always cover the lines, so a line leaves from the edge of a planet, never its face.
+ */
+function createPen(scene, width, behind) {
+  const material = new LineMaterial({ vertexColors: true, linewidth: width, fog: true, depthWrite: !behind });
   let lines = null;
   return {
     draw(strokes) {
@@ -20,61 +24,84 @@ function createPen(scene, width) {
       if (!strokes.length) { return; }
       const positions = [];
       const colors = [];
-      const ink = new THREE.Color();
-      strokes.forEach(({ points, color, strength }) => {
-        ink.set(color).lerp(SPACE, 1 - strength);
+      const color = new THREE.Color();
+      strokes.forEach(({ points, ink }) => {
         for (let i = 1; i < points.length; i++) {
           positions.push(...points[i - 1], ...points[i]);
-          colors.push(ink.r, ink.g, ink.b, ink.r, ink.g, ink.b);
+          [i - 1, i].forEach((end) => colors.push(...ink(end / (points.length - 1), color).toArray()));
         }
       });
       const geometry = new LineSegmentsGeometry().setPositions(positions).setColors(colors);
       lines = new LineSegments2(geometry, material);
       lines.frustumCulled = false;
+      lines.renderOrder = behind ? -1 : 0;
       scene.add(lines);
     }
   };
 }
 
-function circle(centre, radius, steps = 96) {
-  return Array.from({ length: steps + 1 }, (_, i) => {
-    const a = (i / steps) * Math.PI * 2;
-    return [centre.x + Math.cos(a) * radius, centre.y, centre.z + Math.sin(a) * radius];
-  });
+const plain = (hex, strength) => {
+  const mixed = new THREE.Color(hex).lerp(SPACE, 1 - strength);
+  return () => mixed;
+};
+
+/** From one body's colour to the other's, bright where it touches them and quiet in between. */
+function blend(from, to) {
+  const a = new THREE.Color(from);
+  const b = new THREE.Color(to);
+  return (k, out) => out.copy(a).lerp(b, k).lerp(SPACE, 0.25 + 0.5 * Math.sin(k * Math.PI));
 }
 
-/** An arch over the disc, from the outer moons of one artist to the surface of another. */
-function arch(centre, clear, other, radius) {
-  const way = other.clone().sub(centre).normalize();
-  const from = centre.clone().addScaledVector(way, clear);
-  const to = other.clone().addScaledVector(way, -radius);
-  const top = from.clone().lerp(to, 0.5);
-  top.y += Math.min(60, from.distanceTo(to) * 0.28);
-  return new THREE.QuadraticBezierCurve3(from, top, to).getPoints(36).map((p) => p.toArray());
+const ring = (centre, orbit, size, steps = 120) => {
+  const spot = new THREE.Vector3();
+  return Array.from({ length: steps + 1 }, (_, i) => onOrbit(orbit, (i / steps) * Math.PI * 2, spot).multiplyScalar(size).add(centre).toArray());
+};
+
+/** A straight line from one surface to another. */
+function between(from, fromRadius, to, toRadius) {
+  const way = to.clone().sub(from).normalize();
+  return [from.clone().addScaledVector(way, fromRadius).toArray(), to.clone().addScaledVector(way, -toRadius).toArray()];
+}
+
+/** A curve between the surfaces of two planets that swings wide of the sun they circle. */
+function bridge(from, fromRadius, to, toRadius, sun) {
+  const middle = from.clone().lerp(to, 0.5);
+  const bend = middle.clone().add(middle.clone().sub(sun).setLength(from.distanceTo(to) * 0.22));
+  const start = from.clone().add(bend.clone().sub(from).setLength(fromRadius));
+  const end = to.clone().add(bend.clone().sub(to).setLength(toRadius));
+  return new THREE.QuadraticBezierCurve3(start, bend, end).getPoints(40).map((p) => p.toArray());
 }
 
 export function createLinks(scene, bodies, clusters) {
-  const borders = createPen(scene, 1);
-  const marks = createPen(scene, 1.6);
+  const threads = createPen(scene, 1, true);
+  const bridges = createPen(scene, 1.8, true);
+  const rings = createPen(scene, 1.5, false);
   const at = (node) => bodies.locate(node, new THREE.Vector3());
 
   return {
     draw({ selected, layers }) {
       const size = bodies.uniforms.uSize.value;
-      const home = selected && (selected.type === 'cluster' ? selected : selected.cluster);
-      borders.draw(layers.lines && layers.cluster
-        ? clusters.map((c) => ({ points: circle(at(c), c.reach + 3), color: c.color, strength: !selected ? 0.2 : (c === home ? 0.5 : 0.08) }))
-        : []);
+      const shownRadius = (node) => node.radius * size * bodies.scaleOf(node);
+      const threaded = selected ? [selected].filter((node) => node.type === 'cluster') : clusters;
+      threads.draw(layers.lines && layers.cluster ? threaded.flatMap((c) => {
+        const sun = at(c);
+        const ink = plain(c.color, selected ? 0.3 : 0.16);
+        return c.artists.filter((a) => bodies.lightOf(a) > 0).map((a) => ({ points: between(sun, shownRadius(c), at(a), shownRadius(a)), ink }));
+      }) : []);
 
-      if (!selected || selected.type === 'cluster' || !layers.lines) { return marks.draw([]); }
+      if (!selected || selected.type === 'cluster' || !layers.lines) {
+        rings.draw([]);
+        bridges.draw([]);
+        return;
+      }
       const artist = selected.type === 'artist' ? selected : selected.artist;
       const centre = at(artist);
-      const rings = selected.type === 'song' ? [selected.orbit.radius] : [...new Set(artist.songs.map((s) => s.orbit.radius))];
+      const orbits = selected.type === 'song' ? [selected.orbit] : [...new Map(artist.songs.map((s) => [s.orbit.radius, s.orbit])).values()];
       const others = selected.type === 'song' ? selected.guests : [...artist.collaborators];
-      marks.draw([
-        ...rings.map((r) => ({ points: circle(centre, r * size), color: artist.color, strength: 0.28 })),
-        ...others.filter((other) => bodies.lightOf(other) > 0).map((other) => ({ points: arch(centre, (artist.reach + 1) * size, at(other), other.radius * size), color: other.color, strength: 0.45 }))
-      ]);
+      const sun = at(artist.cluster);
+      rings.draw(orbits.map((orbit) => ({ points: ring(centre, orbit, size), ink: plain(artist.color, 0.32) })));
+      bridges.draw(others.filter((other) => bodies.lightOf(other) > 0)
+        .map((other) => ({ points: bridge(centre, shownRadius(artist), at(other), shownRadius(other), sun), ink: blend(artist.color, other.color) })));
     }
   };
 }

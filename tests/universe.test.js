@@ -10,7 +10,7 @@ const sumPlays = (list) => list.reduce((n, x) => n + x.plays, 0);
 
 function assertApart(list, at) {
   list.forEach((a, i) => list.slice(i + 1).forEach((b) => {
-    const gap = Math.hypot(at(a).x - at(b).x, at(a).z - at(b).z) - a.reach - b.reach;
+    const gap = at(a).distanceTo(at(b)) - a.reach - b.reach;
     assert(gap >= 0, `${a.name} / ${b.name}`);
   }));
 }

@@ -13,8 +13,10 @@ export function playOpening({ bodies, flight, dock, canvas }) {
   sessionStorage.setItem('orbitune-opened', '1');
   const stops = Array.from({ length: 101 }, (_, i) => bodies.yearAt(i / 100));
   flight.startClose();
-  flight.overview(SECONDS);
+  flight.open(SECONDS);
+  let done = false;
   const finish = () => {
+    done = true;
     bodies.uniforms.uReveal.value = 1;
     dock.render();
   };
@@ -22,10 +24,15 @@ export function playOpening({ bodies, flight, dock, canvas }) {
     duration: SECONDS,
     ease: 'easeInOut',
     onUpdate: (t) => {
+      if (done) { return; } // skipping ahead still sends one last update
       bodies.uniforms.uReveal.value = t;
       setCaption(stops[Math.round(t * 100)] || '2020', 'Everything I’ve pressed play on, in the order I found it.');
     },
     onComplete: finish
   });
-  canvas.addEventListener('pointerdown', () => growth.complete(), { once: true });
+  canvas.addEventListener('pointerdown', () => {
+    if (done) { return; }
+    growth.complete();
+    flight.open(1.2);
+  }, { once: true });
 }

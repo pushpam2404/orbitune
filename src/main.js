@@ -29,9 +29,9 @@ async function start() {
 
   const { scene, camera, renderer, controls } = createStage($('stage'));
   const canvas = renderer.domElement;
-  const bodies = createBodies(scene, nodes);
+  const bodies = createBodies(scene, nodes, edge);
   const links = createLinks(scene, bodies, clusters);
-  const flight = createFlight(camera, controls, edge);
+  const flight = createFlight(camera, controls, { edge, clusters });
 
   const redraw = () => {
     applyFocus(bodies, nodes, state);
@@ -52,10 +52,14 @@ async function start() {
     if (node) {
       if (!state.layers[node.type]) { view.reveal(node.type); }
       renderDetail(node, { lens: state.lens, select });
-      flight.toNode(node, bodies.locate(node, new Vector3()));
     }
     panel.show(Boolean(node));
     redraw();
+    if (node) {
+      const others = nodes.filter((n) => n !== node && n.type !== 'song' && bodies.lightOf(n) > 0)
+        .map((n) => ({ at: bodies.locate(n, new Vector3()), radius: n.radius * bodies.scaleOf(n) }));
+      flight.toNode(node, bodies.locate(node, new Vector3()), others);
+    }
   }
   function select(node) {
     show(node);
@@ -102,8 +106,6 @@ async function start() {
     onSlider(name, value) {
       if (name === 'motion') {
         motion = value;
-        controls.autoRotate = value > 0;
-        controls.autoRotateSpeed = 0.18 * value;
         return;
       }
       bodies.uniforms[name === 'size' ? 'uSize' : 'uSpread'].value = value;
@@ -116,7 +118,7 @@ async function start() {
   window.addEventListener('popstate', readUrl);
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.selected && e.target.tagName !== 'INPUT') { wholeGalaxy(); } });
 
-  const labels = createLabels($('labels'), { camera, bodies, nodes, onSelect: select });
+  const labels = createLabels($('labels'), { camera, bodies, nodes });
   const obstacles = ['top', 'panel', 'dock'].map($);
   const avoid = () => obstacles.map((box) => {
     const { left, top, right, bottom } = box.getBoundingClientRect();
@@ -136,10 +138,13 @@ async function start() {
     if (!still) { return; }
     aim(e);
     const touch = e.pointerType !== 'mouse';
-    const node = pick({ camera, bodies, nodes }, pointer, touch ? 22 : 6);
+    const node = labels.under(e.clientX, e.clientY) || pick({ camera, bodies, nodes }, pointer, touch ? 22 : 6);
     if (node) { select(node); }
     if (touch) { pointer.set(-9, -9); }
   });
+
+  // Zooming in heads for what's under the mouse, at its own depth.
+  canvas.addEventListener('wheel', (e) => { if (e.deltaY < 0 && state.selected?.type !== 'song') { flight.aimAt(state.hovered && bodies.locate(state.hovered, new Vector3()), pointer); } });
 
   let last = performance.now();
   let frame = 0;
@@ -147,12 +152,15 @@ async function start() {
   renderer.setAnimationLoop((now) => {
     const seconds = Math.min(0.05, (now - last) / 1000);
     last = now;
-    bodies.step(seconds * motion, camera, window.innerHeight);
+    bodies.step(seconds * motion, camera, controls.target, window.innerHeight);
     if (state.selected?.type === 'song') { flight.follow(bodies.locate(state.selected, follow)); }
-    flight.step(seconds);
+    flight.step(seconds, pointer, motion);
+    scene.fog.near = bodies.uniforms.uFocus.value;
+    scene.fog.far = scene.fog.near + edge * 1.2;
     camera.updateMatrixWorld();
     if (frame++ % 4 === 0) {
-      state.hovered = Math.abs(pointer.x) <= 1 ? pick({ camera, bodies, nodes }, pointer, 4) : null;
+      const under = () => labels.under((pointer.x + 1) * window.innerWidth / 2, (1 - pointer.y) * window.innerHeight / 2);
+      state.hovered = Math.abs(pointer.x) <= 1 ? under() || pick({ camera, bodies, nodes }, pointer, 4) : null;
       canvas.style.cursor = state.hovered ? 'pointer' : '';
     }
     labels.update(state, avoid);

@@ -4,6 +4,7 @@
  * repeats the same sum for labels and picking.
  */
 import * as THREE from 'three';
+import { onOrbit } from '../data/moons.js';
 
 const KIND = { cluster: 0, artist: 1, song: 2 };
 const EASE = 0.14;
@@ -12,19 +13,24 @@ const vertexShader = /* glsl */ `
   attribute vec3 aSun;
   attribute vec3 aOffset;
   attribute vec3 aOrbit;   // radius, phase, speed
+  attribute vec2 aLean;    // how far the ring tips, and which way
   attribute vec3 aColor;
   attribute vec3 aBody;    // radius, kind, birth
   attribute vec2 aState;   // scale, light
-  uniform float uTime, uSpread, uSize, uReveal, uPixel;
+  uniform float uTime, uSpread, uSize, uReveal, uPixel, uFocus, uDepth;
   varying vec2 vCorner;
   varying vec3 vColor;
   varying vec3 vToSun;
-  varying float vKind, vLight, vSeed;
+  varying float vKind, vLight, vSeed, vFar;
 
   void main() {
     vec3 sun = aSun * uSpread;
     float angle = aOrbit.y + uTime * aOrbit.z;
-    vec3 centre = sun + aOffset + vec3(cos(angle), 0.0, sin(angle)) * aOrbit.x * uSize;
+    float across = sin(angle) * aOrbit.x;
+    float x = cos(angle) * aOrbit.x;
+    float z = across * cos(aLean.x);
+    vec3 moon = vec3(x * cos(aLean.y) + z * sin(aLean.y), across * sin(aLean.x), z * cos(aLean.y) - x * sin(aLean.y));
+    vec3 centre = sun + aOffset + moon * uSize;
     vec4 view = viewMatrix * vec4(centre, 1.0);
 
     float grown = smoothstep(aBody.z, aBody.z + 0.05, uReveal) * aState.x;
@@ -35,6 +41,7 @@ const vertexShader = /* glsl */ `
     vColor = aColor;
     vKind = aBody.y;
     vLight = aState.y;
+    vFar = clamp((-view.z - uFocus) / uDepth, 0.0, 1.0); // bodies fade with distance
     vSeed = aOrbit.y + aBody.x * 9.0;
     vToSun = (viewMatrix * vec4(sun, 1.0)).xyz - view.xyz;
     view.xy += vCorner * radius;
@@ -47,7 +54,7 @@ const fragmentShader = /* glsl */ `
   varying vec2 vCorner;
   varying vec3 vColor;
   varying vec3 vToSun;
-  varying float vKind, vLight, vSeed;
+  varying float vKind, vLight, vSeed, vFar;
 
   void main() {
     float edge = length(vCorner);
@@ -58,16 +65,25 @@ const fragmentShader = /* glsl */ `
 
     vec3 color;
     if (vKind < 0.5) {
-      float grain = sin(vCorner.x * 9.0 + sin(vCorner.y * 7.0 + uTime * 0.25) * 1.6) * sin(vCorner.y * 11.0 - uTime * 0.18);
-      color = mix(vColor, vec3(1.0, 0.97, 0.9), 0.30 + 0.34 * normal.z + 0.05 * grain);
+      // Suns: full colour to the edge, a white-hot heart, and slow surface currents.
+      vec2 flow = vCorner * 5.0 + vec2(sin(vCorner.y * 6.0 + uTime * 0.22), cos(vCorner.x * 5.0 - uTime * 0.17));
+      float veins = pow(1.0 - abs(sin(flow.x + sin(flow.y * 1.7)) * cos(flow.y - sin(flow.x * 1.3))), 5.0);
+      color = vColor * (0.55 + 0.75 * normal.z);
+      color = mix(color, mix(vColor, vec3(1.0, 0.97, 0.88), 0.75) * 1.1, 0.34 * pow(normal.z, 4.0) + 0.6 * veins * normal.z);
     } else {
-      // Lit by its own cluster's sun, with enough fill from the viewer to read the colour.
-      float day = smoothstep(-0.35, 0.75, dot(normal, normalize(vToSun)));
-      float bands = vKind < 1.5 ? 0.06 * sin(vCorner.y * 8.0 + vSeed + sin(vCorner.x * 3.0 + vSeed)) : 0.0;
-      color = vColor * (0.20 + 0.16 * normal.z + 0.86 * day + bands);
-      float rim = smoothstep(1.0 - max(0.07, soft * 1.5), 1.0, edge) * step(soft, 0.25);
-      color = mix(color, vec3(0.002, 0.002, 0.004), rim * 0.85);
+      // Planets: lit by their own sun, with deep shadows that keep the hue and a small sharp glint.
+      vec3 toSun = normalize(vToSun);
+      float day = smoothstep(-0.45, 0.9, dot(normal, toSun));
+      float keyLight = max(0.0, dot(normal, normalize(vec3(-0.45, 0.65, 0.62))));
+      float bands = vKind < 1.5 ? 0.10 * sin(vCorner.y * 8.0 + vSeed + sin(vCorner.x * 3.0 + vSeed)) : 0.0;
+      vec3 shade = vColor * vColor * 0.22 + vColor * 0.10;
+      color = mix(shade, vColor * (1.06 + bands), clamp(0.55 * day + 0.62 * keyLight, 0.0, 1.0));
+      color += vec3(1.0, 0.97, 0.92) * 0.34 * pow(keyLight, 22.0);
     }
+    // A dark border round everything, 1.5 to 4 pixels wide, so bodies never melt together.
+    float border = clamp(0.07, soft * 1.5, max(soft * 4.0, 0.012)) * (1.0 - smoothstep(0.14, 0.28, soft));
+    color = mix(color, vec3(0.0), smoothstep(1.0 - border - soft, 1.0 - border, edge));
+    color *= 1.0 - 0.6 * vFar;
     gl_FragColor = vec4(color * vLight, cover);
     #include <colorspace_fragment>
   }
@@ -86,7 +102,7 @@ function births(nodes) {
 
 const sunOf = (node) => (node.type === 'cluster' ? node : node.cluster);
 
-export function createBodies(scene, nodes) {
+export function createBodies(scene, nodes, edge) {
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   geometry.setIndex([0, 1, 2, 0, 2, 3]);
@@ -95,6 +111,7 @@ export function createBodies(scene, nodes) {
   const born = births(nodes);
   const color = new THREE.Color();
   const nowhere = new THREE.Vector3();
+  const moon = new THREE.Vector3();
   const fill = (name, size, read) => {
     const array = new Float32Array(nodes.length * size);
     nodes.forEach((node, i) => array.set(read(node), i * size));
@@ -106,13 +123,14 @@ export function createBodies(scene, nodes) {
   fill('aSun', 3, (n) => sunOf(n).home.toArray());
   fill('aOffset', 3, (n) => offsetOf(n).toArray());
   fill('aOrbit', 3, (n) => (n.orbit ? [n.orbit.radius, n.orbit.phase, n.orbit.speed] : [0, n.radius * 40, 0]));
+  fill('aLean', 2, (n) => (n.orbit ? [n.orbit.lean, n.orbit.turn] : [0, 0]));
   fill('aColor', 3, (n) => color.set(n.color).toArray());
   fill('aBody', 3, (n) => [n.radius, KIND[n.type], born.get(n)]);
   const state = fill('aState', 2, () => [1, 1]);
   state.setUsage(THREE.DynamicDrawUsage);
   const target = state.array.slice();
 
-  const uniforms = { uTime: { value: 0 }, uSpread: { value: 1 }, uSize: { value: 1 }, uReveal: { value: 1 }, uPixel: { value: 0.001 } };
+  const uniforms = { uTime: { value: 0 }, uSpread: { value: 1 }, uSize: { value: 1 }, uReveal: { value: 1 }, uPixel: { value: 0.001 }, uFocus: { value: 0 }, uDepth: { value: edge } };
   const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, alphaToCoverage: true }));
   mesh.frustumCulled = false;
   scene.add(mesh);
@@ -130,19 +148,20 @@ export function createBodies(scene, nodes) {
       settled = false;
     },
     lightOf: (node) => (target[node.index * 2] > 0 ? target[node.index * 2 + 1] : 0),
+    /** 0 at the point you're looking at or closer, 1 at the far side of the galaxy. */
+    farness: (depth) => THREE.MathUtils.clamp((depth - uniforms.uFocus.value) / uniforms.uDepth.value, 0, 1),
     scaleOf: (node) => target[node.index * 2],
     /** World position right now. */
     locate(node, out) {
       out.copy(sunOf(node).home).multiplyScalar(uniforms.uSpread.value).add(offsetOf(node));
       if (node.orbit) {
         const angle = node.orbit.phase + uniforms.uTime.value * node.orbit.speed;
-        const r = node.orbit.radius * uniforms.uSize.value;
-        out.x += Math.cos(angle) * r;
-        out.z += Math.sin(angle) * r;
+        out.addScaledVector(onOrbit(node.orbit, angle, moon), uniforms.uSize.value);
       }
       return out;
     },
-    step(seconds, camera, height) {
+    step(seconds, camera, focus, height) {
+      uniforms.uFocus.value = camera.position.distanceTo(focus);
       uniforms.uTime.value += seconds;
       uniforms.uPixel.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / height;
       if (settled) { return; }
