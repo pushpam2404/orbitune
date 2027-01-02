@@ -16,7 +16,7 @@ npm test && npm run lint && npm run build
 2. `data/artists.csv` (artist,cluster), `data/clusters.json` (id, name, colour; its order is the order round the galaxy), `data/same-artist.json` (duplicate spellings), `private/hidden.json` (artists left off the site).
 3. `scripts/build-universe.mjs` + `scripts/layout.mjs` compute sizes, positions and orbits, and fail if an artist has no cluster.
 4. `src/data/universe.js` unpacks `public/universe.json`; `src/data/lenses.js` holds the year and memory filters.
-5. `src/scene/` draws: `bodies` (one instanced impostor mesh for suns, planets, moons), `focus` (what is visible), `flight` (camera), `labels`, `links`, `pick`. `src/ui/` is the DOM.
+5. `src/scene/` draws: `bodies` (two instanced impostor meshes, borders then faces, with the lines drawn in between), `focus` (what is visible), `flight` (camera), `labels`, `links`, `pick`. `src/ui/` is the DOM.
 
 ## Rules
 
