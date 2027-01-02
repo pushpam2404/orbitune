@@ -6,13 +6,14 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { onOrbit } from '../data/moons.js';
 
 const SPACE = new THREE.Color(0x04_04_08);
+const UNDER_FACE = 0.85; // lines end a little inside a planet, hidden by its face
 
 /**
  * Collects short segments and draws them in one go. `ink(k, out)` colours a stroke along its length, 0..1.
- * With `behind`, bodies always cover the lines, so a line leaves from the edge of a planet, never its face.
+ * With `behind`, lines go over the borders in bodies.js and under the faces, so they meet a planet at its edge.
  */
 function createPen(scene, width, behind) {
-  const material = new LineMaterial({ vertexColors: true, linewidth: width, fog: true, depthWrite: !behind });
+  const material = new LineMaterial({ vertexColors: true, linewidth: width, fog: true, depthTest: !behind, depthWrite: !behind });
   let lines = null;
   return {
     draw(strokes) {
@@ -57,13 +58,13 @@ const ring = (centre, orbit, size, steps = 120) => {
   return Array.from({ length: steps + 1 }, (_, i) => onOrbit(orbit, (i / steps) * Math.PI * 2, spot).multiplyScalar(size).add(centre).toArray());
 };
 
-/** A straight line from one surface to another. */
+/** A straight line from one planet to another. */
 function between(from, fromRadius, to, toRadius) {
   const way = to.clone().sub(from).normalize();
   return [from.clone().addScaledVector(way, fromRadius).toArray(), to.clone().addScaledVector(way, -toRadius).toArray()];
 }
 
-/** A curve between the surfaces of two planets that swings wide of the sun they circle. */
+/** A curve between two planets that swings wide of the sun they circle. */
 function bridge(from, fromRadius, to, toRadius, sun) {
   const middle = from.clone().lerp(to, 0.5);
   const bend = middle.clone().add(middle.clone().sub(sun).setLength(from.distanceTo(to) * 0.22));
@@ -81,12 +82,12 @@ export function createLinks(scene, bodies, clusters) {
   return {
     draw({ selected, layers }) {
       const size = bodies.uniforms.uSize.value;
-      const shownRadius = (node) => node.radius * size * bodies.scaleOf(node);
+      const endRadius = (node) => node.radius * size * bodies.scaleOf(node) * UNDER_FACE;
       const threaded = selected ? [selected].filter((node) => node.type === 'cluster') : clusters;
       threads.draw(layers.lines && layers.cluster ? threaded.flatMap((c) => {
         const sun = at(c);
         const ink = plain(c.color, selected ? 0.3 : 0.16);
-        return c.artists.filter((a) => bodies.lightOf(a) > 0).map((a) => ({ points: between(sun, shownRadius(c), at(a), shownRadius(a)), ink }));
+        return c.artists.filter((a) => bodies.lightOf(a) > 0).map((a) => ({ points: between(sun, endRadius(c), at(a), endRadius(a)), ink }));
       }) : []);
 
       if (!selected || selected.type === 'cluster' || !layers.lines) {
@@ -101,7 +102,7 @@ export function createLinks(scene, bodies, clusters) {
       const sun = at(artist.cluster);
       rings.draw(orbits.map((orbit) => ({ points: ring(centre, orbit, size), ink: plain(artist.color, 0.32) })));
       bridges.draw(others.filter((other) => bodies.lightOf(other) > 0)
-        .map((other) => ({ points: bridge(centre, shownRadius(artist), at(other), shownRadius(other), sun), ink: blend(artist.color, other.color) })));
+        .map((other) => ({ points: bridge(centre, endRadius(artist), at(other), endRadius(other), sun), ink: blend(artist.color, other.color) })));
     }
   };
 }

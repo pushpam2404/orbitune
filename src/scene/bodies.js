@@ -1,6 +1,7 @@
 /**
- * Every sun, planet and moon in one draw call. Each is a flat square facing the camera that the
- * shader paints as a sphere, so they stay round at any zoom. Orbits run on the GPU; `locate`
+ * Every sun, planet and moon in two draw calls: black discs for the borders, then the faces. Lines
+ * go between the two, so they run over a border and stop at the face. Each body is a flat square
+ * facing the camera that the shader paints as a sphere, so they stay round at any zoom. Orbits run on the GPU; `locate`
  * repeats the same sum for labels and picking.
  */
 import * as THREE from 'three';
@@ -46,6 +47,11 @@ const vertexShader = /* glsl */ `
     vToSun = (viewMatrix * vec4(sun, 1.0)).xyz - view.xyz;
     view.xy += vCorner * radius;
     gl_Position = projectionMatrix * view;
+    // A moon sits on its ring: the face goes in front of the line and the border behind it.
+    if (aBody.y > 1.5) {
+      vec4 shifted = projectionMatrix * (view + vec4(0.0, 0.0, MOON_SHIFT * radius, 0.0));
+      gl_Position.z = shifted.z / shifted.w * gl_Position.w;
+    }
   }
 `;
 
@@ -59,8 +65,18 @@ const fragmentShader = /* glsl */ `
   void main() {
     float edge = length(vCorner);
     float soft = fwidth(edge);
-    float cover = 1.0 - smoothstep(1.0 - soft, 1.0 + soft * 0.3, edge);
+    #ifdef BORDER
+      float rim = 1.0;
+    #else
+      // The border is 1.5 to 4 pixels wide, so bodies never melt together.
+      float rim = 1.0 - clamp(0.07, soft * 1.5, max(soft * 4.0, 0.012)) * (1.0 - smoothstep(0.14, 0.28, soft));
+    #endif
+    float cover = 1.0 - smoothstep(rim - soft, rim + soft * 0.3, edge);
     if (cover < 0.02) { discard; }
+    #ifdef BORDER
+      gl_FragColor = vec4(0.0, 0.0, 0.0, cover);
+      return;
+    #endif
     vec3 normal = vec3(vCorner, sqrt(max(0.0, 1.0 - edge * edge)));
 
     vec3 color;
@@ -80,9 +96,6 @@ const fragmentShader = /* glsl */ `
       color = mix(shade, vColor * (1.06 + bands), clamp(0.55 * day + 0.62 * keyLight, 0.0, 1.0));
       color += vec3(1.0, 0.97, 0.92) * 0.34 * pow(keyLight, 22.0);
     }
-    // A dark border round everything, 1.5 to 4 pixels wide, so bodies never melt together.
-    float border = clamp(0.07, soft * 1.5, max(soft * 4.0, 0.012)) * (1.0 - smoothstep(0.14, 0.28, soft));
-    color = mix(color, vec3(0.0), smoothstep(1.0 - border - soft, 1.0 - border, edge));
     color *= 1.0 - 0.6 * vFar;
     gl_FragColor = vec4(color * vLight, cover);
     #include <colorspace_fragment>
@@ -131,9 +144,12 @@ export function createBodies(scene, nodes, edge) {
   const target = state.array.slice();
 
   const uniforms = { uTime: { value: 0 }, uSpread: { value: 1 }, uSize: { value: 1 }, uReveal: { value: 1 }, uPixel: { value: 0.001 }, uFocus: { value: 0 }, uDepth: { value: edge } };
-  const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, alphaToCoverage: true }));
-  mesh.frustumCulled = false;
-  scene.add(mesh);
+  [{ BORDER: '', MOON_SHIFT: '-1.5' }, { MOON_SHIFT: '1.5' }].forEach((defines) => {
+    const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, defines, alphaToCoverage: true }));
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 'BORDER' in defines ? -2 : 0;
+    scene.add(mesh);
+  });
 
   let settled = true;
   nodes.forEach((node, i) => { node.index = i; });
