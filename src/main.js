@@ -12,7 +12,7 @@ import { createStage, webglAvailable } from './scene/stage.js';
 import { createBrowse } from './ui/browse.js';
 import { renderDetail } from './ui/detail.js';
 import { createDock } from './ui/dock.js';
-import { $, isNarrow } from './ui/dom.js';
+import { $, isNarrow, reducedMotion } from './ui/dom.js';
 import { createPanel } from './ui/panel.js';
 import { createSearch } from './ui/search.js';
 import { createView } from './ui/view.js';
@@ -128,9 +128,17 @@ async function start() {
   // Pointer: hover names a body, a click or tap that didn't drag opens it.
   const pointer = new Vector2(-9, -9);
   const aim = (e) => pointer.set((e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2);
+  const held = new Set();
   let pressed = null;
-  canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { aim(e); } });
+  let aimedAt = 0;
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') { return; }
+    aim(e);
+    aimedAt = performance.now();
+  });
   canvas.addEventListener('pointerleave', () => pointer.set(-9, -9));
+  ['pointerup', 'pointercancel'].forEach((type) => canvas.addEventListener(type, (e) => held.delete(e.pointerId)));
+  canvas.addEventListener('pointerdown', (e) => held.add(e.pointerId));
   canvas.addEventListener('pointerdown', (e) => { pressed = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; });
   canvas.addEventListener('pointerup', (e) => {
     const still = pressed && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < 8;
@@ -146,6 +154,13 @@ async function start() {
   // Zooming in heads for what's under the mouse, at its own depth.
   canvas.addEventListener('wheel', (e) => { if (e.deltaY < 0 && state.selected?.type !== 'song') { flight.aimAt(state.hovered && bodies.locate(state.hovered, new Vector3()), pointer); } });
 
+  // The galaxy turns on its own, slower round a selection, and waits while you drag or aim at something.
+  const turnSpeed = (now) => {
+    const aiming = state.hovered && now - aimedAt < 2000;
+    if (held.size || aiming || reducedMotion()) { return 0; }
+    return state.selected ? motion * 0.25 : motion;
+  };
+
   let last = performance.now();
   let frame = 0;
   const follow = new Vector3();
@@ -154,7 +169,7 @@ async function start() {
     last = now;
     bodies.step(seconds * motion, camera, controls.target, window.innerHeight);
     if (state.selected?.type === 'song') { flight.follow(bodies.locate(state.selected, follow)); }
-    flight.step(seconds, pointer, motion);
+    flight.step(seconds, pointer, turnSpeed(now));
     scene.fog.near = bodies.uniforms.uFocus.value;
     scene.fog.far = scene.fog.near + edge * 1.2;
     camera.updateMatrixWorld();

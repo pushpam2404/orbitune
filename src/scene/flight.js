@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 const UP = new THREE.Vector3(0, 1, 0);
-const DRIFT = 0.018; // radians a second, when left alone
+const DRIFT = 0.07; // radians a second: the galaxy turns once in 90 seconds
 const SIDESTEPS = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4];
 const HEIGHTS = [0.5, -0.5, 0.85, -0.85, 0.25];
 const glide = (t) => t * t * t * (t * (t * 6 - 15) + 10);
@@ -41,6 +41,7 @@ export function createFlight(camera, controls, { edge, clusters }) {
   const eye = new THREE.Vector3();
   const under = new THREE.Vector3();
   let move = null;
+  let turning = 0;
   controls.addEventListener('start', () => { move = null; });
 
   const fly = (position, target, seconds, canGrab = true) => {
@@ -135,11 +136,17 @@ export function createFlight(camera, controls, { edge, clusters }) {
       camera.position.add(at).sub(controls.target);
       controls.target.copy(at);
     },
-    /** @param {THREE.Vector2} pointer where the mouse is, so zooming heads for it */
+    /**
+     * @param {THREE.Vector2} pointer where the mouse is, so zooming heads for it
+     * @param {number} drift how fast to turn on its own, 0 to stand still; it eases there
+     */
     step(seconds, pointer, drift) {
-      if (move) { advance(seconds); }
-      else {
-        eye.subVectors(camera.position, controls.target).applyAxisAngle(camera.up, DRIFT * drift * seconds);
+      if (move) {
+        turning = 0;
+        advance(seconds);
+      } else {
+        turning += (drift - turning) * Math.min(1, seconds * 2);
+        eye.subVectors(camera.position, controls.target).applyAxisAngle(camera.up, DRIFT * turning * seconds);
         camera.position.addVectors(controls.target, eye);
       }
       const before = camera.position.distanceTo(controls.target);
